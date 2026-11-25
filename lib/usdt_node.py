@@ -6,6 +6,7 @@ bootstrap/usdt-bootstrap.sh. No host firewall: the AceCloud security group allow
 node's APIs and inbound peer port 18888 are unreachable from outside (PLAN.md 2.4).
 
   blockline-usdt install     JDK 8, FullNode.jar, Toolkit.jar, node/config.conf
+  blockline-usdt render-config   node/config.conf only (CONFIG_EDITS), without reinstalling anything
   blockline-usdt snapshot    stream the FullNode snapshot (with internal transactions) into the node directory and
                              verify its md5; resumes a broken connection at the byte it stopped (HTTP Range)
   blockline-usdt status      snapshot progress, node head/solidified block, peers, disk
@@ -75,6 +76,35 @@ CONFIG_EDITS = [
     ("  maxTimeRatio = 5.0\n", "  maxTimeRatio = 20.0\n"),
     ("  saveInternalTx = false\n",
      "  saveInternalTx = true\n  saveFeaturedInternalTx = true\n  saveCancelAllUnfreezeV2Details = true\n"),
+    # LevelDB tuning (2026-11-25). The release default lets each database keep 100 files open with a 32 MB cache.
+    # The database is a few TB of small .sst files on NFS, so nearly every read closed one file and opened another
+    # over the network: about 3,000 NFS OPEN + CLOSE a second at 2 ms each, the disk stalled half the time, and the
+    # node imported 0.1 blocks/s against the chain's 0.33. More open files and caches in RAM (256 GB host) remove
+    # most of those round trips. Native memory, not heap: about 75 GB at most, inside the unit's MemoryMax.
+    # Knobs and tiers from java-tron's reference.conf and TIP-343; blockSize is left at the default because it only
+    # applies to newly written files.
+    ("""  properties = [
+  #   {
+  #     name = "account",
+  #     path = "storage_directory_test",
+  #     maxOpenFiles = 100
+  #   },
+  ]
+""", """  # every database not listed below (release: 100 files, 32 MB)
+  default = { maxOpenFiles = 2000, cacheSize = 268435456, writeBufferSize = 67108864 }
+  # read a lot: code, contract
+  defaultM = { maxOpenFiles = 5000, cacheSize = 2147483648, writeBufferSize = 67108864 }
+  # read on every transaction: account, delegation, storage-row (USDT balances live in storage-row)
+  defaultL = { maxOpenFiles = 20000, cacheSize = 17179869184, writeBufferSize = 268435456 }
+  # blocks and receipts, which the ETL reads for every block it extracts
+  properties = [
+    { name = "block", maxOpenFiles = 20000, cacheSize = 2147483648 },
+    { name = "block-index", maxOpenFiles = 5000, cacheSize = 536870912 },
+    { name = "trans", maxOpenFiles = 20000, cacheSize = 2147483648 },
+    { name = "transactionRetStore", maxOpenFiles = 20000, cacheSize = 4294967296 },
+    { name = "transactionHistoryStore", maxOpenFiles = 20000, cacheSize = 2147483648 },
+  ]
+"""),
 ]
 CONFIG_REQUIRED = ['transHistory.switch = "on"', 'db.engine = "LEVELDB"']
 # Appended after the release file (HOCON merges a later node {} into the earlier one). Not in the release config.
@@ -454,6 +484,8 @@ def main():
     p = argparse.ArgumentParser(prog="blockline-usdt")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("install").set_defaults(fn=cmd_install)
+    # only node/config.conf from CONFIG_EDITS (install also reinstalls ClickHouse); restart the node to apply
+    sub.add_parser("render-config").set_defaults(fn=lambda _: render_config())
     sub.add_parser("install-clickhouse").set_defaults(fn=install_clickhouse)
     sub.add_parser("snapshot").set_defaults(fn=cmd_snapshot)
     sub.add_parser("status").set_defaults(fn=cmd_status)

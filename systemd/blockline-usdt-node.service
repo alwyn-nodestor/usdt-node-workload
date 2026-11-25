@@ -9,10 +9,10 @@ ConditionPathExists=/srv/blockline-usdt/node/.snapshot-verified
 User=usdt
 Group=usdt
 WorkingDirectory=/srv/blockline-usdt/node
-# JDK 8 flags from the java-tron deployment guide. Heap 12 GB, unit capped at 24 GB (PLAN.md 2.4 and the RAM guard
-# in section 9); revisited after the catch-up measurement.
+# JDK 8 flags from the java-tron deployment guide. Heap 24 GB since 2026-11-25 (12 GB before): the catch-up measurement
+# showed the node bound by database reads on NFS, not by heap, and the host has 256 GB.
 ExecStart=/srv/blockline-usdt/jdk/bin/java \
-  -Xms12g -Xmx12g \
+  -Xms24g -Xmx24g \
   -XX:+UseConcMarkSweepGC -XX:+CMSParallelRemarkEnabled -XX:+UseCMSInitiatingOccupancyOnly \
   -XX:CMSInitiatingOccupancyFraction=70 -XX:NewRatio=2 \
   -XX:ReservedCodeCacheSize=256m -XX:+UseCodeCacheFlushing \
@@ -29,10 +29,11 @@ RestartSec=60
 LimitNOFILE=500000
 # Memory counts the page cache of the 4 TB database too. A 20 GB MemoryHigh (until 2026-11-12) left about 6 GB of
 # cache, throttled the node 5.9 million times and made it reject valid blocks as OUT_OF_TIME. No soft limit now: the
-# heap is fixed at 12 GB by -Xmx, the rest is cache the kernel reclaims under host pressure. MemoryMax is a backstop
-# against a native-memory leak only.
+# heap is fixed at 24 GB by -Xmx, the rest is cache the kernel reclaims under host pressure. MemoryMax is a backstop
+# against a native-memory leak only. Since 2026-11-25 the LevelDB caches (node/config.conf storage, lib/usdt_node.py)
+# take up to about 73 GB of native memory on top of the 24 GB heap, hence 160 GB.
 MemoryHigh=infinity
-MemoryMax=96G
+MemoryMax=160G
 # the node's own traffic: systemctl show -p IPIngressBytes -p IPEgressBytes blockline-usdt-node
 IPAccounting=yes
 Nice=5

@@ -384,9 +384,12 @@ def main():
     parser.add_argument("--port", type=int, default=8288)
     parser.add_argument("--bind", action="append", metavar="ADDR",
                         help="address to listen on; repeat for several (default 127.0.0.1)")
+    parser.add_argument("--allow-host", action="append", default=[], metavar="NAME",
+                        help="extra Host name to accept without binding it, e.g. a public IP NAT'd to a bound address")
     args = parser.parse_args()
     binds = list(dict.fromkeys(args.bind or ["127.0.0.1"]))
     allowed = LOCAL_HOSTS | {b.lower() for b in binds} | {f"[{b.lower()}]" for b in binds if ":" in b}
+    allowed |= {h.lower() for h in args.allow_host}
     collector = Collector()
     threading.Thread(target=collector.ch.run, daemon=True).start()
     threading.Thread(target=collector.sampler.run, args=(collector,), daemon=True).start()

@@ -6,91 +6,232 @@
 <title>blockline-usdt status</title>
 <style>
 :root {
-  --bg: #f6f7f9; --card: #ffffff; --ink: #1b1f24; --muted: #67707c; --line: #e2e5ea;
-  --ok: #1f8a4c; --warn: #b7791f; --bad: #c53030; --info: #2b6cb0; --idle: #a0a8b3;
-  --bar: #e9ecf0; --fill: #2b6cb0;
+  --bg: #f4f6f9; --card: #ffffff; --ink: #161a20; --muted: #69727e; --faint: #9aa3ae; --line: #e3e7ec;
+  --ok: #18864b; --warn: #b26b00; --bad: #c62f2f; --info: #2563c9; --live: #7c3aed; --idle: #a3abb6;
+  --bar: #eaedf1; --fill: #2563c9; --chip: #f1f4f8;
+  --ok-bg: #e7f5ec; --warn-bg: #fdf1dc; --bad-bg: #fbe7e7; --info-bg: #e6eefb; --live-bg: #efe7fd;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --shadow: 0 1px 2px rgba(20, 30, 45, .05), 0 4px 14px rgba(20, 30, 45, .04);
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f1216; --card: #171b21; --ink: #e6e9ee; --muted: #8b95a3; --line: #262c35;
-    --ok: #48bb78; --warn: #ecc94b; --bad: #fc8181; --info: #63b3ed; --idle: #5a6472;
-    --bar: #232932; --fill: #63b3ed;
+    --bg: #0d1015; --card: #151a21; --ink: #e7eaef; --muted: #8e98a6; --faint: #5f6977; --line: #242b35;
+    --ok: #4cc38a; --warn: #f0b44c; --bad: #ff7b7b; --info: #6aa8ff; --live: #b392ff; --idle: #5a6472;
+    --bar: #222932; --fill: #6aa8ff; --chip: #1c222b;
+    --ok-bg: #12291e; --warn-bg: #2d2412; --bad-bg: #2f1616; --info-bg: #13223a; --live-bg: #221a38;
+    --shadow: none;
   }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; }
-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; padding: 18px 20px 6px; }
+code, .mono { font-family: var(--mono); font-size: 12px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 18px 22px 8px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand .logo { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, #26a17b, #1a7a5c); display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 15px; }
 header h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
 header .sub { color: var(--muted); font-size: 13px; }
-header .clock { margin-left: auto; color: var(--muted); font-size: 12px; font-family: var(--mono); }
-main { padding: 8px 20px 28px; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+header .right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+header .clock { color: var(--muted); font-size: 12px; font-family: var(--mono); }
+main { padding: 8px 22px 32px; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; box-shadow: var(--shadow); }
 .card.wide { grid-column: 1 / -1; }
-.card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+.card h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); margin: 0 0 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .card h2 .pill { margin-left: auto; }
-.pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; text-transform: none; letter-spacing: 0; border: 1px solid currentColor; }
-.ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); } .info { color: var(--info); } .idle { color: var(--idle); }
-.big { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin-top: 8px; }
+.card h2 small { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--faint); font-size: 12px; }
+.pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.pill.ok { background: var(--ok-bg); } .pill.warn { background: var(--warn-bg); } .pill.bad { background: var(--bad-bg); }
+.pill.info { background: var(--info-bg); } .pill.live { background: var(--live-bg); } .pill.idle { background: var(--chip); }
+.pill.info::before, .pill.live::before { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+.ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); } .info { color: var(--info); } .idle { color: var(--idle); } .live { color: var(--live); }
+.big { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.3px; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 5px 14px; margin-top: 10px; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.bar { height: 10px; background: var(--bar); border-radius: 6px; overflow: hidden; position: relative; margin: 8px 0 4px; }
+.bar { height: 8px; background: var(--bar); border-radius: 6px; overflow: hidden; position: relative; margin: 8px 0 4px; }
 .bar > i { display: block; height: 100%; background: var(--fill); border-radius: 6px; transition: width .6s; }
+.bar.ok > i { background: var(--ok); } .bar.warn > i { background: var(--warn); } .bar.bad > i { background: var(--bad); } .bar.live > i { background: var(--live); }
 .bar .mark { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--warn); }
 .bar .mark.hi { background: var(--bad); }
 .note { color: var(--muted); font-size: 12px; margin-top: 8px; }
 .err { color: var(--bad); font-family: var(--mono); font-size: 12px; margin-top: 8px; overflow-wrap: anywhere; }
-/* pipeline stepper */
-.steps { display: flex; flex-wrap: wrap; gap: 6px; }
-.step { flex: 1 1 120px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 120px; }
-.step b { display: block; font-size: 12.5px; }
-.step span { font-size: 11.5px; color: var(--muted); }
-.step.done { border-color: var(--ok); } .step.done b::before { content: "✓ "; color: var(--ok); }
-.step.run { border-color: var(--info); box-shadow: inset 3px 0 0 var(--info); } .step.run b::before { content: "● "; color: var(--info); }
-.step.fail { border-color: var(--bad); } .step.fail b::before { content: "✕ "; color: var(--bad); }
-.step.wait b { color: var(--muted); }
+.callout { border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-top: 10px; border: 1px solid; }
+.callout.warn { background: var(--warn-bg); border-color: color-mix(in srgb, var(--warn) 35%, transparent); color: var(--ink); }
+.callout.bad { background: var(--bad-bg); border-color: color-mix(in srgb, var(--bad) 35%, transparent); color: var(--ink); }
+.callout b { color: inherit; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; vertical-align: middle; }
 th { color: var(--muted); font-weight: 500; font-size: 12px; }
-svg.spark { width: 100%; height: 46px; display: block; margin-top: 8px; }
+td.r, th.r { text-align: right; }
+tr.group td { background: var(--chip); color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .6px; font-weight: 600; }
+.scroll { overflow-x: auto; }
+/* pipeline flow */
+.flow { display: grid; grid-template-columns: 1fr 64px 1fr 64px 1fr 64px 1fr; align-items: stretch; }
+.stage { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--card); position: relative; min-width: 0; }
+.stage .top { display: flex; align-items: center; gap: 8px; }
+.stage .ico { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-size: 14px; background: var(--chip); }
+.stage b.t { font-size: 13.5px; }
+.stage .sub { color: var(--muted); font-size: 11.5px; }
+.stage .val { font-size: 20px; font-weight: 650; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.stage .line { font-size: 12px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.stage.ok { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
+.stage.info { border-color: color-mix(in srgb, var(--info) 45%, var(--line)); }
+.stage.warn { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); background: linear-gradient(var(--warn-bg), var(--card) 70%); }
+.stage.bad { border-color: var(--bad); background: linear-gradient(var(--bad-bg), var(--card) 70%); }
+.link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--muted); font-size: 11px; text-align: center; padding: 0 4px; }
+.link .arrow { width: 100%; height: 12px; position: relative; overflow: hidden; }
+.link .arrow::before { content: ""; position: absolute; left: 0; right: 8px; top: 5px; height: 2px; background: var(--line); }
+.link .arrow::after { content: ""; position: absolute; right: 0; top: 1px; border: 5px solid transparent; border-left: 8px solid var(--faint); }
+.link .arrow i { position: absolute; top: 4px; width: 14px; height: 4px; border-radius: 2px; background: var(--info); animation: flow 1.4s linear infinite; }
+.link.idle .arrow i { display: none; }
+.link b { color: var(--ink); font-size: 12px; font-variant-numeric: tabular-nums; }
+@keyframes flow { from { left: -14px; } to { left: 100%; } }
+@media (max-width: 980px) {
+  .flow { grid-template-columns: 1fr; }
+  .link { flex-direction: row; padding: 6px 0; }
+  .link .arrow { width: 12px; height: 22px; }
+  .link .arrow::before { left: 5px; right: auto; top: 0; bottom: 6px; width: 2px; height: auto; }
+  .link .arrow::after { right: auto; left: 1px; top: auto; bottom: 0; border: 5px solid transparent; border-top: 8px solid var(--faint); }
+  .link .arrow i { display: none; }
+}
+/* lifecycle */
+.steps { display: flex; gap: 0; margin-top: 14px; }
+.step { flex: 1 1 0; position: relative; padding-top: 18px; font-size: 11.5px; color: var(--muted); min-width: 0; }
+.step::before { content: ""; position: absolute; top: 6px; left: 0; right: 0; height: 2px; background: var(--line); }
+.step::after { content: ""; position: absolute; top: 1px; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--card); border: 2px solid var(--line); box-sizing: border-box; }
+.step b { display: block; color: var(--ink); font-size: 12px; font-weight: 600; }
+.step.done::before, .step.done::after { background: var(--ok); border-color: var(--ok); }
+.step.run::after { border-color: var(--info); background: var(--info); animation: pulse 1.6s infinite; }
+.step.run::before { background: linear-gradient(90deg, var(--info), var(--line)); }
+.step.fail::after { border-color: var(--bad); background: var(--bad); }
+.step span { display: block; padding-right: 8px; }
+@media (max-width: 700px) { .steps { flex-direction: column; gap: 8px; } .step::before { display: none; } }
+/* KPI tiles */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.kpi { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; min-width: 0; }
+.kpi .lbl { color: var(--muted); font-size: 12px; }
+.kpi .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.3px; line-height: 1.2; }
+.kpi .s { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+svg.ring { width: 54px; height: 54px; flex: none; }
+svg.ring circle { fill: none; stroke-width: 6; }
+svg.ring .bg { stroke: var(--bar); } svg.ring .fg { stroke: var(--ok); stroke-linecap: round; transition: stroke-dashoffset .6s; }
+svg.ring text { font: 600 12px system-ui, sans-serif; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+/* coverage map */
+.cov { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 6px; }
+.cell { width: 15px; height: 15px; border-radius: 3px; background: var(--bar); position: relative; overflow: hidden; }
+.cell.done { background: var(--ok); }
+.cell.fail { background: var(--bad); }
+.cell.live { background: var(--live); }
+.cell.run { background: var(--info-bg); outline: 1px solid var(--info); outline-offset: -1px; }
+.cell.run > i { position: absolute; left: 0; bottom: 0; right: 0; background: var(--info); }
+.cell.year { margin-left: 8px; }
+.cell.year::after { content: attr(data-year); position: absolute; }
+.covwrap { position: relative; }
+.years { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11.5px; color: var(--muted); margin-top: 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); margin-top: 10px; align-items: center; }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; background: var(--bar); }
+.legend i.done { background: var(--ok); } .legend i.run { background: var(--info); } .legend i.live { background: var(--live); } .legend i.fail { background: var(--bad); }
+.tip { position: fixed; pointer-events: none; z-index: 10; background: var(--ink); color: var(--bg); font-size: 12px; padding: 6px 9px; border-radius: 7px; white-space: nowrap; display: none; font-variant-numeric: tabular-nums; }
+/* worker rows */
+.wbar { height: 6px; background: var(--bar); border-radius: 4px; overflow: hidden; min-width: 90px; }
+.wbar > i { display: block; height: 100%; background: var(--info); }
+/* signal tiles */
+.sig { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.tile { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; display: flex; flex-direction: column; }
+.tile .h { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; }
+.tile .h .ico { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font-size: 13px; background: var(--chip); }
+.tile .n { font-size: 24px; font-weight: 650; margin-top: 8px; font-variant-numeric: tabular-nums; letter-spacing: -.3px; }
+.tile .rows { margin-top: 6px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.tile .rows div { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; border-bottom: 1px dashed var(--line); }
+.tile .rows div:last-child { border-bottom: 0; }
+.tile .why { color: var(--muted); font-size: 11.5px; margin-top: auto; padding-top: 10px; }
+.tile.wide2 { grid-column: span 2; }
+@media (max-width: 560px) { .tile.wide2 { grid-column: auto; } }
+/* charts */
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.chart .lbl { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.chart .lbl b { color: var(--ink); font-variant-numeric: tabular-nums; }
+svg.spark { width: 100%; height: 54px; display: block; margin-top: 6px; }
 svg.spark path.l { fill: none; stroke: var(--fill); stroke-width: 1.6; }
 svg.spark path.a { fill: var(--fill); opacity: .12; }
-.tabs { display: flex; gap: 6px; margin-bottom: 8px; }
-.tabs button { font: inherit; font-size: 12px; background: none; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
-.tabs button.on { color: var(--ink); border-color: var(--info); }
-pre.log { margin: 0; max-height: 300px; overflow: auto; font: 11.5px/1.5 var(--mono); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+svg.spark line.ref { stroke: var(--warn); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart.warn svg.spark path.l { stroke: var(--warn); } .chart.warn svg.spark path.a { fill: var(--warn); }
+.chart.ok svg.spark path.l { stroke: var(--ok); } .chart.ok svg.spark path.a { fill: var(--ok); }
+.chart.live svg.spark path.l { stroke: var(--live); } .chart.live svg.spark path.a { fill: var(--live); }
+.gauge { display: grid; grid-template-columns: 110px 1fr 52px; align-items: center; gap: 10px; font-size: 12.5px; margin-top: 6px; }
+.gauge .bar { margin: 0; }
+.tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+.tabs button { font: inherit; font-size: 12px; background: none; color: var(--muted); border: 1px solid var(--line); border-radius: 7px; padding: 3px 11px; cursor: pointer; }
+.tabs button.on { color: var(--ink); border-color: var(--info); background: var(--info-bg); }
+pre.log { margin: 0; max-height: 320px; overflow: auto; font: 11.5px/1.5 var(--mono); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+details > summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-top: 8px; }
 @media (max-width: 420px) { header, main { padding-left: 16px; padding-right: 16px; } main { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>blockline-usdt</h1>
-  <span class="sub">USDT-TRC20 · TRON node and ETL</span>
-  <span class="clock" id="clock">loading…</span>
+  <div class="brand"><div class="logo">₮</div><div><h1>blockline-usdt</h1><div class="sub">USDT on TRON · node → ETL → ClickHouse → investigation data</div></div></div>
+  <div class="right"><span class="pill idle" id="health">loading</span><span class="clock" id="clock">…</span></div>
 </header>
 <main>
-  <section class="card wide"><h2>Pipeline</h2><div class="steps" id="steps"></div></section>
+  <section class="card wide">
+    <h2>Pipeline <small>how data moves through this server, live</small></h2>
+    <div class="flow" id="flow"></div>
+    <div class="steps" id="steps"></div>
+  </section>
 
-  <section class="card"><h2>Snapshot download <span class="pill" id="snap-pill"></span></h2><div id="snap"></div></section>
-  <section class="card"><h2>Node <span class="pill" id="node-pill"></span></h2><div id="node"></div></section>
-  <section class="card"><h2>ETL <span class="pill" id="etl-pill"></span></h2><div id="etl"></div></section>
-  <section class="card"><h2>Host</h2><div id="host"></div></section>
+  <section class="card wide"><div class="kpis" id="kpis"></div><div id="alerts"></div></section>
 
-  <section class="card wide"><h2>Services</h2><div id="units"></div></section>
+  <section class="card wide">
+    <h2>Chain coverage <small>one square per epoch of 201,600 blocks (about a week of chain)</small><span class="pill" id="cov-pill"></span></h2>
+    <div class="covwrap"><div class="cov" id="cov"></div></div>
+    <div class="legend" id="cov-legend"></div>
+  </section>
+
+  <section class="card wide">
+    <h2>History workers <small>each one extracts one epoch, oldest first; the next starts when one finishes</small><span class="pill" id="hist-pill"></span></h2>
+    <div class="scroll" id="workers"></div>
+  </section>
+
+  <section class="card"><h2>TRON node <span class="pill" id="node-pill"></span></h2><div id="node"></div></section>
+  <section class="card"><h2>Live ETL <small>follows the solidified head</small><span class="pill" id="etl-pill"></span></h2><div id="etl"></div></section>
+
+  <section class="card wide"><h2>Trends <small>one sample a minute, kept for a day in the page server</small></h2><div class="charts" id="charts"></div></section>
+
+  <section class="card wide">
+    <h2>ClickHouse <small>what is stored, by purpose</small><span class="pill" id="ch-pill"></span></h2>
+    <div class="scroll" id="ch"></div>
+  </section>
+
+  <section class="card wide">
+    <h2>Investigation signals <small>what the data already shows; grows as the history is ingested · refreshed every 5 min</small></h2>
+    <div class="sig" id="signals"></div>
+  </section>
+
+  <section class="card"><h2>Host <span class="pill" id="host-pill"></span></h2><div id="host"></div></section>
+  <section class="card"><h2>Snapshot <span class="pill" id="snap-pill"></span></h2><div id="snap"></div></section>
+
+  <section class="card wide"><h2>Services</h2><div class="scroll" id="units"></div></section>
   <section class="card wide">
     <h2>Log</h2>
     <div class="tabs" id="tabs"></div>
     <pre class="log" id="log">…</pre>
   </section>
 </main>
+<div class="tip" id="tip"></div>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const num = n => n == null ? "–" : Number(n).toLocaleString("en-US");
+const short = n => {
+  if (n == null || !isFinite(n)) return "–";
+  const a = Math.abs(n);
+  return a >= 1e9 ? (n / 1e9).toFixed(2) + " B" : a >= 1e6 ? (n / 1e6).toFixed(2) + " M" : a >= 1e4 ? (n / 1e3).toFixed(1) + " k" : num(Math.round(n));
+};
 const bytes = b => {
   if (b == null) return "–";
-  const u = ["B","KB","MB","GB","TB"]; let i = 0; b = Number(b);
+  const u = ["B","KB","MB","GB","TB","PB"]; let i = 0; b = Number(b);
   while (b >= 1000 && i < u.length - 1) { b /= 1000; i++; }
   return b.toFixed(i >= 3 ? 2 : 1) + " " + u[i];
 };
@@ -101,29 +242,51 @@ const dur = s => {
   return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : m ? `${m}m ${s % 60}s` : `${s}s`;
 };
 const ago = (now, t) => t == null ? "–" : dur(now - t) + " ago";
-// state files carry "YYYY-MM-DD HH:MM:SS" in UTC
-const parseUtc = s => s ? Date.parse(s.replace(" ", "T") + "Z") / 1000 : null;
+const parseUtc = s => s ? Date.parse(s.replace(" ", "T") + "Z") / 1000 : null;   // state files: "YYYY-MM-DD HH:MM:SS" UTC
+const isoMin = t => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ");
 const pill = (el, text, cls) => { el.textContent = text; el.className = "pill " + cls; };
 const kv = rows => `<dl class="kv">${rows.filter(Boolean).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("")}</dl>`;
-const bar = (frac, marks = []) => `<div class="bar"><i style="width:${(Math.min(1, Math.max(0, frac || 0)) * 100).toFixed(2)}%"></i>${
+const bar = (frac, cls = "", marks = []) => `<div class="bar ${cls}"><i style="width:${(Math.min(1, Math.max(0, frac || 0)) * 100).toFixed(2)}%"></i>${
   marks.map(([f, hi]) => `<span class="mark${hi ? " hi" : ""}" style="left:${f * 100}%"></span>`).join("")}</div>`;
+// TRON mainnet: block 0 on 2018-06-25; one block every 3 s (missed slots make this a slight overestimate of the date)
+const GENESIS = Date.UTC(2018, 5, 25) / 1000, BLOCK_S = 3;
+const blockDate = b => new Date((GENESIS + b * BLOCK_S) * 1000);
+const blockMonth = b => blockDate(b).toISOString().slice(0, 7);
+const rank = {ok: 0, idle: 0, info: 1, live: 1, warn: 2, bad: 3};
 
-function spark(points, label) {
-  // points: [[t, value]] -> rate per second between consecutive samples
-  const rates = [];
-  for (let i = 1; i < points.length; i++) {
-    const [t0, v0] = points[i - 1], [t1, v1] = points[i];
-    if (v0 != null && v1 != null && t1 > t0 && v1 >= v0) rates.push([t1, (v1 - v0) / (t1 - t0)]);
-  }
-  if (rates.length < 2) return `<div class="note">${esc(label)}: the chart fills in as the page server samples (one point a minute).</div>`;
-  const W = 300, H = 46, max = Math.max(...rates.map(r => r[1])) || 1, t0 = rates[0][0], span = rates.at(-1)[0] - t0 || 1;
-  const xy = rates.map(([t, v]) => [((t - t0) / span * W).toFixed(1), (H - 2 - v / max * (H - 6)).toFixed(1)]);
-  const line = "M" + xy.map(p => p.join(",")).join("L");
-  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="${esc(label)}">
-    <path class="a" d="${line}L${W},${H}L0,${H}Z"/><path class="l" d="${line}" vector-effect="non-scaling-stroke"/></svg>
-    <div class="note">${esc(label)} over the last ${dur(span)} · peak ${label.includes("MB") ? (max / 1e6).toFixed(1) + " MB/s" : max.toFixed(1) + " /s"}</div>`;
+// rate per second of a sampled counter over the last `win` seconds
+function rateOf(series, key, win = 900) {
+  const pts = series.filter(p => p[key] != null);
+  if (pts.length < 2) return null;
+  const last = pts.at(-1), first = pts.find(p => p.t >= last.t - win) || pts[0];
+  return last.t > first.t ? (last[key] - first[key]) / (last.t - first.t) : null;
 }
-
+// sparkline of a rate (derivative of a counter) or of a level; ref = a dashed reference line
+function chart(series, key, {label, unit = "/s", mode = "rate", cls = "", ref = null, scale = 1, fmt = v => short(v)}) {
+  const vals = [];
+  for (let i = 1; i < series.length; i++) {
+    const a = series[i - 1], b = series[i];
+    if (mode === "rate") { if (a[key] != null && b[key] != null && b.t > a.t && b[key] >= a[key]) vals.push([b.t, (b[key] - a[key]) / (b.t - a.t) * scale]); }
+    else if (b[key] != null) vals.push([b.t, b[key] * scale]);
+  }
+  const head = v => `<div class="lbl"><span>${esc(label)}</span><b>${v}</b></div>`;
+  if (vals.length < 2) return `<div class="chart">${head("–")}<div class="note">Fills in as the page server samples (one point a minute).</div></div>`;
+  const W = 300, H = 54, max = Math.max(ref ?? 0, ...vals.map(v => v[1])) || 1, t0 = vals[0][0], span = vals.at(-1)[0] - t0 || 1;
+  const y = v => (H - 2 - v / max * (H - 8)).toFixed(1);
+  const xy = vals.map(([t, v]) => [((t - t0) / span * W).toFixed(1), y(v)]);
+  const line = "M" + xy.map(p => p.join(",")).join("L");
+  const refLine = ref != null ? `<line class="ref" x1="0" x2="${W}" y1="${y(ref)}" y2="${y(ref)}" vector-effect="non-scaling-stroke"/>` : "";
+  return `<div class="chart ${cls}">${head(fmt(vals.at(-1)[1]) + " " + unit)}
+    <svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}">
+    <path class="a" d="${line}L${W},${H}L0,${H}Z"/><path class="l" d="${line}" vector-effect="non-scaling-stroke"/>${refLine}</svg>
+    <div class="note" style="margin-top:4px">last ${dur(span)} · peak ${fmt(max)} ${unit}</div></div>`;
+}
+function ring(frac) {
+  const r = 22, c = 2 * Math.PI * r, f = Math.min(1, Math.max(0, frac || 0));
+  return `<svg class="ring" viewBox="0 0 54 54"><circle class="bg" cx="27" cy="27" r="${r}"/>
+    <circle class="fg" cx="27" cy="27" r="${r}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - f)).toFixed(1)}" transform="rotate(-90 27 27)"/>
+    <text x="27" y="27">${f >= .995 && f < 1 ? "99%" : Math.floor(f * 100) + "%"}</text></svg>`;
+}
 function unitState(u) {
   if (!u || u.LoadState === "not-found") return ["not installed", "idle"];
   const a = u.ActiveState;
@@ -133,152 +296,344 @@ function unitState(u) {
   return [a || "unknown", "idle"];
 }
 
+// ClickHouse tables, grouped by what they are for
+const GROUPS = [
+  ["Chain and USDT", {
+    block_headers: "every block: hash, parent, producer and its signature",
+    usdt_legs: "every USDT transfer, once per side, sorted by wallet",
+    address_summary: "per-wallet totals, kept as transfers arrive",
+    usdt_tx_costs: "per USDT transaction: fees, energy, contract used, wallet fingerprint",
+    usdt_failed_calls: "USDT calls that failed (e.g. a frozen wallet trying to move funds)",
+    usdt_approvals: "spending approvals (approval phishing)",
+    usdt_admin: "Tether's own events: blacklist, destroyed funds, issue, redeem",
+  }],
+  ["TRX and accounts", {
+    trx_transfers: "TRX moves: transfers, call values, internal; fees and memos",
+    trc10_transfers: "TRC-10 transfers that may have created an account",
+    internal_transfers: "value moved inside contract calls",
+    account_activations: "who created each account (first funder)",
+    account_names: "names owners gave their accounts",
+    resource_delegations: "energy and bandwidth lent between accounts, and staking",
+    permission_updates: "changes of account keys and multisig rules",
+    contracts: "contracts deployed, with a code fingerprint",
+  }],
+  ["Investigation", {
+    tx_signers: "signatures where someone other than the owner signed",
+    token_transfers: "USDD, USDC, TUSD, BUSD, A7A5, WTRX: where USDT is swapped to",
+    watched_logs: "events of Tether's multisig and the GasFree controller",
+    watched_calls: "calls to them: a freeze is submitted here before it lands",
+  }],
+];
+
 function render(d) {
-  const now = d.now, s = d.snapshot, n = d.node, e = d.etl, U = d.units;
-  $("clock").textContent = "updated " + new Date(now * 1000).toISOString().slice(0, 19).replace("T", " ") + " UTC";
+  const now = d.now, s = d.snapshot, n = d.node, e = d.etl || {}, U = d.units, H = d.history || {}, C = d.clickhouse || {};
+  const S = d.series || [], plan = H.plan || null, P = d.pressure || {}, M = d.data_mount;
+  $("clock").textContent = "updated " + new Date(now * 1000).toISOString().slice(11, 19) + " UTC";
+  const health = [];   // [cls, message] collected from every panel; the worst shows in the header
 
-  // ---- snapshot
-  let snapHtml, snapStep;
-  if (d.snapshot_verified) {
-    pill($("snap-pill"), "verified", "ok"); snapStep = "done";
-    snapHtml = `<div class="big ok">md5 matched</div>` + (s ? kv([["Size", bytes(s.size)], ["Started", esc(s.started) + " UTC"], ["Finished", esc(s.updated) + " UTC"]]) : "");
-  } else if (!s) {
-    pill($("snap-pill"), "not started", "idle"); snapStep = "wait";
-    snapHtml = `<div class="note">No snapshot state yet. Start it with <code>sudo systemctl start blockline-usdt-snapshot</code>.</div>`;
-  } else {
-    const frac = s.size ? s.bytes / s.size : 0, stale = now - parseUtc(s.updated);
-    const [ust] = unitState(U["blockline-usdt-snapshot"]);
-    let cls = "info", label = s.status;
-    if (s.error || s.status === "failed") { cls = "bad"; label = "failed"; }
-    else if (ust !== "running") { cls = "warn"; label = s.status + " (unit " + ust + ")"; }
-    else if (stale > 600) { cls = "warn"; label = "stalled?"; }
-    pill($("snap-pill"), label, cls);
-    snapStep = cls === "bad" ? "fail" : "run";
-    snapHtml = `<div class="big">${(frac * 100).toFixed(2)}%</div>${bar(frac)}
-      ${kv([["Downloaded", `${bytes(s.bytes)} of ${bytes(s.size)}`], ["Rate", s.rate_mb_s != null ? s.rate_mb_s + " MB/s" : "–"],
-        ["ETA", s.eta_hours != null ? dur(s.eta_hours * 3600) + ` (≈ ${new Date((now + s.eta_hours * 3600) * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC)` : "–"],
-        ["Started", esc(s.started) + " UTC"], ["Last report", ago(now, parseUtc(s.updated)) + (stale > 600 ? ' <span class="warn">(stale)</span>' : "")],
-        ["Free disk", s.free_disk_tb != null ? s.free_disk_tb + " TB" : "–"], ["md5", `<code>${esc(s.md5_expected)}</code>`]])}
-      ${spark(d.series.map(p => [p.t, p.snap]), "Download rate, MB/s")}
-      ${s.error ? `<div class="err">${esc(s.error)}</div>` : ""}`;
-  }
-  $("snap").innerHTML = snapHtml;
-
-  // ---- node
+  // ---------------------------------------------------------------- node
   const [nst, ncls] = unitState(U["blockline-usdt-node"]);
-  let nodeStep = "wait", nodeHtml;
+  const headRate = rateOf(S, "head", 1800), chainRate = 1 / BLOCK_S;
+  let nodeCls = "idle", nodeVal = "–", nodeLine = "", nodeHtml;
   if (!n.up) {
-    pill($("node-pill"), nst === "running" ? "starting" : ncls === "bad" ? "failed" : d.snapshot_verified ? "stopped" : "waiting",
-      nst === "running" ? "info" : ncls === "bad" ? "bad" : d.snapshot_verified ? "warn" : "idle");
-    nodeHtml = `<div class="note">${nst === "running" ? "The unit is up; the API on 127.0.0.1:18090 is not answering yet (java-tron takes a few minutes to open the database)."
-      : "Waits for the verified snapshot. The unit starts by itself when the md5 matches."}</div>`;
-    if (nst === "running") nodeStep = "run";
-    if (ncls === "bad") nodeStep = "fail";
+    nodeCls = nst === "running" ? "info" : ncls === "bad" ? "bad" : "idle";
+    pill($("node-pill"), nst === "running" ? "starting" : ncls === "bad" ? "failed" : "stopped", nodeCls);
+    nodeHtml = `<div class="note">${nst === "running" ? "The unit is up; the API on 127.0.0.1:18090 is not answering yet."
+      : "The node is not running."}</div>`;
+    nodeLine = "API not answering";
+    if (ncls === "bad") health.push(["bad", "node failed"]);
   } else {
     const behind = n.head.behind_s, synced = behind != null && behind < 60;
-    pill($("node-pill"), synced ? "synced" : "catching up", synced ? "ok" : "info");
-    nodeStep = synced ? "done" : "run";
-    const gap = n.solid.number != null ? n.head.number - n.solid.number : null;
-    const mem = U["blockline-usdt-node"]?.MemoryCurrent;
-    // catch-up ETA from the last hour of samples; the chain itself adds one block every 3 s
-    const recent = d.series.filter(p => p.head != null && p.t >= now - 3600);
-    const rate = recent.length > 1 ? (recent.at(-1).head - recent[0].head) / (recent.at(-1).t - recent[0].t || 1) : null;
-    const eta = rate != null && rate > 1 / 3 ? (n.expected_head - n.head.number) / (rate - 1 / 3) : null;
+    const gap = Math.max(0, (n.expected_head || n.head.number) - n.head.number);
+    const net = headRate == null ? null : headRate - chainRate;     // blocks/s gained on the network
+    const losing = !synced && net != null && net <= 0;
+    nodeCls = synced ? "ok" : losing ? "warn" : "info";
+    pill($("node-pill"), synced ? "synced" : losing ? "falling behind" : "catching up", nodeCls);
+    if (losing) health.push(["warn", "node falling behind the network"]);
+    const eta = !synced && net > 0 ? gap / net : null;
+    nodeVal = num(n.head.number);
+    nodeLine = synced ? "at the network tip" : `${dur(behind)} behind the network`;
     nodeHtml = `<div class="big">${num(n.head.number)}</div>
-      <div class="note" style="margin-top:2px">head block · ${synced ? "at the tip" : dur(behind) + " behind the clock"}</div>
-      ${synced ? "" : bar(n.expected_head ? n.head.number / n.expected_head : 0)}
-      ${kv([["Solidified", num(n.solid.number) + (gap != null ? ` <span class="note">(${gap} behind head)</span>` : "")],
-        ["Blocks to go", synced ? "0" : "≈ " + num(n.expected_head - n.head.number)],
-        synced ? null : ["Catch-up ETA", rate == null ? "–" : eta == null ? `${rate.toFixed(1)} blocks/s: not gaining on the chain`
-          : `${dur(eta)} at ${rate.toFixed(1)} blocks/s (≈ ${new Date((now + eta) * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC)`],
+      <div class="note" style="margin-top:2px">head block · ${synced ? "at the network tip" : `<b class="${nodeCls}">${dur(behind)} behind</b> the network (≈ ${num(gap)} blocks)`}</div>
+      ${synced ? "" : bar(n.expected_head ? n.head.number / n.expected_head : 0, losing ? "warn" : "")}
+      ${kv([["Solidified", num(n.solid.number) + (n.solid.number != null ? ` <span class="note">(${n.head.number - n.solid.number} behind head)</span>` : "")],
+        ["Import speed", headRate == null ? "measuring…" : `${headRate.toFixed(2)} blocks/s <span class="note">· the chain adds ${chainRate.toFixed(2)}</span>`],
+        synced ? null : ["Catch-up", eta != null ? `${dur(eta)} at this speed (≈ ${isoMin(now + eta)} UTC)` : headRate == null ? "–" : `<span class="warn">not gaining: the gap grows by ${num(Math.round(-net * 86400))} blocks a day</span>`],
         ["Peers", `${num(n.peers)} connected · ${num(n.active_peers)} active`], ["Version", esc(n.version || "–")],
-        ["Memory (unit)", bytes(mem)], ["Up since", esc(U["blockline-usdt-node"]?.ActiveEnterTimestamp || "–")]])}
-      ${spark(d.series.map(p => [p.t, p.head]), "Blocks imported per second")}`;
+        ["Memory (unit)", bytes(U["blockline-usdt-node"]?.MemoryCurrent)], ["Up since", esc(U["blockline-usdt-node"]?.ActiveEnterTimestamp || "–")]])}
+      ${losing ? `<div class="callout warn"><b>The node imports blocks slower than the chain produces them.</b> New blocks reach the live
+        ETL only as fast as the node imports them. The history ingestion is not affected: it reads blocks the node already holds.
+        ${M && /nfs/.test(M.fstype) ? `The node's database is on network storage (<code>${esc(M.source)}</code>, ${esc(M.fstype)}), and the disk stall below is high: that is the likely cause.` : ""}</div>` : ""}`;
   }
   $("node").innerHTML = nodeHtml;
 
-  // ---- ETL
-  let etlHtml, phases = ["wait", "wait", "wait", "wait"];
-  if (!e) {
-    pill($("etl-pill"), "not started", "idle");
-    etlHtml = `<div class="note">The ETL is not written yet. It starts after the node is at the tip and the Phase 0 checks pass
-      (earliest block with internal transactions, history queries for 2018–19 blocks on 18091, read speed projecting to ≤ 21 days).</div>
-      <div class="note">It will report through <code>/srv/blockline-usdt/state/etl.json</code>; see <code>docs/DASHBOARD.md</code>.</div>`;
-  } else if (e.error && !e.phase) {
-    pill($("etl-pill"), "unreadable", "bad");
-    etlHtml = `<div class="err">${esc(e.error)}</div>`;
-  } else {
-    const [est, ecls] = unitState(U["blockline-usdt-etl"]);
-    const stale = now - parseUtc(e.updated);
-    pill($("etl-pill"), e.error ? "error" : stale > 300 ? "stalled?" : (e.state || est), e.error ? "bad" : stale > 300 ? "warn" : ecls === "ok" ? "ok" : "info");
-    const h = e.history, l = e.live || {}, ep = e.epochs || {};
-    const ph = String(e.phase ?? "");
-    const order = ["0", "1", "2", "3"], at = order.indexOf(ph[0]);
-    phases = order.map((p, i) => at < 0 ? "wait" : i < at ? "done" : i === at ? (e.error ? "fail" : "run") : "wait");
-    if (e.phases) for (const [k, v] of Object.entries(e.phases)) { const i = order.indexOf(k); if (i >= 0) phases[i] = v; }
-    const fmtRate = r => r == null ? "–" : Number(r).toFixed(1) + " blocks/s";
-    let histHtml = `<div class="note">History (Phase 2, block 0 → ${num(l.start_block)}) not started: it waits for the Phase 0 gate.</div>`;
-    if (h) {
-      const frac = h.target_block ? h.next_block / h.target_block : 0;
-      const left = h.target_block && h.blocks_per_s ? (h.target_block - h.next_block) / h.blocks_per_s : null;
-      histHtml = `<div class="note" style="margin-top:12px">History: ${(frac * 100).toFixed(2)}% of assigned blocks</div>${bar(frac)}
-        ${kv([["Done", `${num(h.next_block)} of ${num(h.target_block)} blocks`], ["Speed", `${fmtRate(h.blocks_per_s)} · ${num(h.workers)} workers`], ["Left", dur(left)]])}`;
-    }
-    const st = e.storage && Object.keys(e.storage).length ? e.storage : null;
-    const rowsHtml = st ? `<table style="margin-top:10px"><tr><th>ClickHouse table</th><th style="text-align:right">Rows</th><th style="text-align:right">On disk</th></tr>${
-      Object.entries(st).sort((a, b) => b[1].bytes - a[1].bytes).map(([k, v]) =>
-        `<tr><td><code>${esc(k)}</code></td><td style="text-align:right">${num(v.rows)}</td><td style="text-align:right">${bytes(v.bytes)}</td></tr>`).join("")}
-        <tr><th>Total</th><th></th><th style="text-align:right">${bytes(Object.values(st).reduce((a, v) => a + v.bytes, 0))}</th></tr></table>`
-      : e.rows ? `<table style="margin-top:10px"><tr><th>Tier 2 table</th><th style="text-align:right">Rows</th></tr>${
-      Object.entries(e.rows).filter(([k]) => k !== "block_headers").sort((a, b) => b[1] - a[1]).map(([k, v]) =>
-        `<tr><td><code>${esc(k)}</code></td><td style="text-align:right">${num(v)}</td></tr>`).join("")}</table>` : "";
-    etlHtml = `<div class="big">${num(l.last_block)}</div>
-      <div class="note" style="margin-top:2px">last block extracted (live) · ${l.lag_blocks == null ? "–" : l.lag_blocks < 200 ? "at the solidified head" : num(l.lag_blocks) + " blocks behind solidified"}</div>
-      ${kv([["Started at", `block ${num(l.start_block)}`], ["Blocks extracted", num(l.blocks_done)], ["Speed", fmtRate(l.blocks_per_s)],
-        ["Solidified head", num(l.solid_head)], ["Epochs sealed", ep.total ? `${num(ep.sealed)} of ${num(ep.total)}` : num(ep.sealed)],
-        ["Last report", ago(now, parseUtc(e.updated))]])}
-      ${histHtml}
-      ${e.checks ? `<table style="margin-top:10px"><tr><th>Check</th><th>Result</th></tr>${Object.entries(e.checks).map(([k, v]) => {
+  // ---------------------------------------------------------------- live ETL
+  const [est, ecls] = unitState(U["blockline-usdt-etl"]);
+  const l = e.live || {}, eStale = e.updated ? now - parseUtc(e.updated) : null;
+  let etlCls = "idle";
+  if (!d.etl) { pill($("etl-pill"), "not started", "idle"); $("etl").innerHTML = `<div class="note">No ETL report yet (state/etl.json).</div>`; }
+  else {
+    etlCls = e.error ? "bad" : eStale > 300 ? "warn" : ecls === "ok" ? "ok" : "info";
+    pill($("etl-pill"), e.error ? "error" : eStale > 300 ? "stalled?" : (e.state || est), etlCls);
+    if (e.error) health.push(["bad", "live ETL error"]); else if (eStale > 300) health.push(["warn", "live ETL report is stale"]);
+    const liveRate = rateOf(S, "etl", 1800);
+    $("etl").innerHTML = `<div class="big">${num(l.last_block)}</div>
+      <div class="note" style="margin-top:2px">last block extracted · ${l.lag_blocks == null ? "–" : l.lag_blocks < 200 ? `<span class="ok">at the solidified head</span>` : num(l.lag_blocks) + " blocks behind the solidified head"}</div>
+      ${kv([["Started at", `block ${num(l.start_block)} <span class="note">(the history ends just before it)</span>`],
+        ["Blocks extracted", num(l.blocks_done)],
+        ["Speed", liveRate == null ? "–" : `${liveRate.toFixed(2)} blocks/s <span class="note">· limited by the node's import</span>`],
+        ["Solidified head", num(l.solid_head)], ["Last report", ago(now, parseUtc(e.updated))]])}
+      ${e.checks ? `<table style="margin-top:10px"><tr><th>Check on every block</th><th>Result</th></tr>${Object.entries(e.checks).map(([k, v]) => {
         const c = v === "pass" ? "ok" : v === "fail" ? "bad" : "idle"; return `<tr><td>${esc(k)}</td><td class="${c}">${esc(v)}</td></tr>`; }).join("")}</table>` : ""}
-      ${rowsHtml}
-      ${spark(d.series.map(p => [p.t, p.etl]), "ETL blocks per second")}
       ${e.error ? `<div class="err">${esc(e.error)}</div>` : ""}`;
   }
-  $("etl").innerHTML = etlHtml;
 
-  // ---- pipeline
-  const steps = [
-    ["Snapshot", "stream 3.93 TB, md5", snapStep],
-    ["Node catch-up", "full node to the tip", nodeStep],
-    ["Phase 0", "checks and read speed", phases[0]],
-    ["Phase 1 · Live", "follow solidified head", phases[1]],
-    ["Phase 2 · History", "block 0 → head, verify", phases[2]],
-    ["Phase 3 · Go lite", "irreversible, gated", phases[3]],
+  // ---------------------------------------------------------------- history
+  const W = H.workers || [], E = H.epoch || 201600;
+  const [hst, hcls] = unitState(U["blockline-usdt-history"]);
+  const first = plan ? plan.first : 0, last = plan ? plan.last : null;
+  const target = plan ? plan.target_blocks : null;
+  const finishedW = W.filter(w => w.finished), failedW = W.filter(w => w.error), runningW = W.filter(w => !w.finished && !w.error);
+  const histDone = W.reduce((a, w) => a + Math.max(0, (w.next_block || 0) - (w.start_block || 0)), 0);
+  const histRate = rateOf(S, "hist", 1800) ?? (e.history || {}).blocks_per_s ?? null;
+  const histFrac = target ? histDone / target : 0;
+  const histLeft = target && histRate > 0 ? (target - histDone) / histRate : null;
+  let histCls = !plan ? "idle" : plan.finished ? "ok" : plan.error || failedW.length ? "bad" : hcls === "ok" ? "info" : "warn";
+  pill($("hist-pill"), !plan ? "not started" : plan.finished ? "done" : plan.error ? "stopped: a block failed its checks" :
+    `${runningW.length} running · ${finishedW.length} done`, histCls);
+  if (histCls === "bad") health.push(["bad", "history: a block failed its checks"]);
+  if (plan && !plan.finished && hcls !== "ok") health.push(["warn", "history unit is not running"]);
+  const staleW = runningW.filter(w => w.updated && now - parseUtc(w.updated) > 900);
+  if (staleW.length) health.push(["warn", `${staleW.length} history worker(s) silent for 15 min`]);
+
+  if (!W.length) $("workers").innerHTML = `<div class="note">No history worker has started yet.</div>`;
+  else {
+    const rows = [...failedW, ...runningW].sort((a, b) => a.start_block - b.start_block).map(w => {
+      const size = w.stop_block - w.start_block + 1, done = Math.max(0, w.next_block - w.start_block), f = done / size;
+      const left = w.blocks_per_s > 0 ? (size - done) / w.blocks_per_s : null, upd = parseUtc(w.updated);
+      const silent = upd && now - upd > 900, cls = w.error ? "bad" : silent ? "warn" : "info";
+      return `<tr><td class="mono">${num(Math.floor(w.start_block / E))}</td>
+        <td class="mono">${num(w.start_block)} – ${num(w.stop_block)}</td><td>${blockMonth(w.start_block)}</td>
+        <td><div class="wbar"><i style="width:${(f * 100).toFixed(1)}%;${cls !== "info" ? `background:var(--${cls})` : ""}"></i></div></td>
+        <td class="r">${(f * 100).toFixed(1)}%</td><td class="r">${w.blocks_per_s == null ? "–" : Number(w.blocks_per_s).toFixed(1)}</td>
+        <td class="r">${dur(left)}</td><td class="${silent ? "warn" : ""}">${upd ? ago(now, upd) : "–"}</td>
+        <td class="${cls}">${w.error ? esc(w.error) : silent ? "silent" : "extracting"}</td></tr>`; }).join("");
+    $("workers").innerHTML = `<table><tr><th>Epoch</th><th>Blocks</th><th>Chain date ≈</th><th>Progress</th><th class="r"></th>
+      <th class="r">blocks/s</th><th class="r">Left</th><th>Last write</th><th>State</th></tr>${rows ||
+      `<tr><td colspan="9" class="note">No worker is running.</td></tr>`}</table>
+      <div class="note">${num(finishedW.length)} epochs finished · ${num(runningW.length)} running · ${plan ? num(Math.ceil((last - first + 1) / E) - W.length) : "–"} waiting.
+      Workers write every 1,000 blocks, so a running epoch moves in steps. Recent epochs hold far more transactions than 2018–19 ones and run slower.</div>`;
+  }
+
+  // ---------------------------------------------------------------- coverage map
+  if (plan) {
+    const total = Math.floor(last / E) + 1, byStart = new Map(W.map(w => [w.start_block, w]));
+    const liveFrom = l.start_block != null ? Math.floor(l.start_block / E) : null;
+    const liveTo = l.last_block != null ? Math.floor(l.last_block / E) : liveFrom;
+    const cells = []; let lastYear = null;
+    const counts = {done: 0, run: 0, wait: 0, fail: 0};
+    for (let k = 0; k <= Math.max(total - 1, liveTo ?? 0); k++) {
+      const a = Math.max(first, k * E), b = Math.min(last, (k + 1) * E - 1), w = byStart.get(a);
+      let cls = "wait", frac = 0, what = "waiting";
+      if (k * E > last) { cls = "live"; what = "live ETL"; }
+      else if (w) {
+        frac = Math.max(0, w.next_block - w.start_block) / (w.stop_block - w.start_block + 1);
+        if (w.finished) { cls = "done"; what = "done"; } else if (w.error) { cls = "fail"; what = "failed: " + w.error; }
+        else { cls = "run"; what = `extracting ${(frac * 100).toFixed(1)}%`; }
+      }
+      if (cls in counts) counts[cls]++;
+      if (k === liveFrom && cls !== "live") what += " · live ETL from block " + num(l.start_block);
+      const yr = blockDate(k * E).getUTCFullYear(), yearMark = yr !== lastYear; lastYear = yr;
+      const tip = `Epoch ${k} · blocks ${num(k * E)}–${num((k + 1) * E - 1)} · ≈ ${blockMonth(k * E)} · ${what}`;
+      cells.push(`${yearMark ? `<span class="years" style="width:100%;margin:${k ? 8 : 0}px 0 2px">${yr}</span>` : ""}<span class="cell ${cls}" data-tip="${esc(tip)}">${cls === "run" ? `<i style="height:${Math.max(8, frac * 100).toFixed(0)}%"></i>` : ""}</span>`);
+    }
+    $("cov").innerHTML = cells.join("");
+    $("cov-legend").innerHTML = `<span><i class="done"></i>done ${num(counts.done)}</span><span><i class="run"></i>extracting ${num(counts.run)}</span>
+      <span><i></i>waiting ${num(counts.wait)}</span>${counts.fail ? `<span><i class="fail"></i>failed ${num(counts.fail)}</span>` : ""}
+      <span><i class="live"></i>live ETL</span><span style="margin-left:auto">${(histFrac * 100).toFixed(2)}% of blocks · ${num(histDone)} of ${num(target)}</span>`;
+    pill($("cov-pill"), `${(histFrac * 100).toFixed(1)}% extracted`, histCls === "bad" ? "bad" : plan.finished ? "ok" : "info");
+  } else { $("cov").innerHTML = `<div class="note">The history plan is not written yet.</div>`; $("cov-legend").innerHTML = ""; pill($("cov-pill"), "not started", "idle"); }
+
+  // ---------------------------------------------------------------- ClickHouse
+  const T = C.tables || [], byName = Object.fromEntries(T.map(t => [t.table, t]));
+  const chRows = T.reduce((a, t) => a + Number(t.rows), 0), chBytes = T.reduce((a, t) => a + Number(t.bytes), 0);
+  const chRaw = T.reduce((a, t) => a + Number(t.raw), 0);
+  const rowRate = rateOf(S, "rows", 900) ?? (C.inserts_10min != null ? C.inserts_10min / 600 : null);
+  const chCls = C.error ? "bad" : T.length ? "ok" : "idle";
+  pill($("ch-pill"), C.error ? "not answering" : T.length ? `${short(chRows)} rows · ${bytes(chBytes)}` : "empty", chCls);
+  if (C.error) health.push(["bad", "ClickHouse not answering"]);
+  const disk = (C.disks || [])[0];
+  if (C.error && !T.length) $("ch").innerHTML = `<div class="err">${esc(C.error)}</div>`;
+  else {
+    const seen = new Set(); let body = "";
+    const rowOf = (name, what) => { const t = byName[name]; seen.add(name); if (!t) return "";
+      const share = chBytes ? t.bytes / chBytes : 0, ratio = t.bytes ? t.raw / t.bytes : null;
+      return `<tr><td><code>${esc(name)}</code></td><td class="note" style="margin:0">${esc(what)}</td><td class="r">${short(Number(t.rows))}</td>
+        <td class="r">${bytes(t.bytes)}</td><td style="width:90px"><div class="wbar"><i style="width:${(share * 100).toFixed(1)}%"></i></div></td>
+        <td class="r">${ratio ? ratio.toFixed(1) + "×" : "–"}</td><td class="r">${num(t.parts)}</td></tr>`; };
+    for (const [g, tables] of GROUPS) body += `<tr class="group"><td colspan="7">${esc(g)}</td></tr>` + Object.entries(tables).map(([k, v]) => rowOf(k, v)).join("");
+    const rest = T.filter(t => !seen.has(t.table));
+    if (rest.length) body += `<tr class="group"><td colspan="7">Other</td></tr>` + rest.map(t => rowOf(t.table, "")).join("");
+    $("ch").innerHTML = `<table><tr><th>Table</th><th>What it holds</th><th class="r">Rows</th><th class="r">On disk</th><th>Share</th><th class="r">Compression</th><th class="r">Parts</th></tr>${body}
+      <tr><th colspan="2">Total</th><th class="r">${short(chRows)}</th><th class="r">${bytes(chBytes)}</th><th></th><th class="r">${chBytes ? (chRaw / chBytes).toFixed(1) + "×" : "–"}</th><th></th></tr></table>
+      ${kv([["Writing", rowRate == null ? "–" : `${short(rowRate * 60)} rows a minute`],
+        ["Merges running", C.merges ? num(C.merges.n) : "–"],
+        ["ClickHouse disk", disk ? `${bytes(disk.total - disk.free)} used of ${bytes(disk.total)} · <code>${esc(disk.path)}</code>` : "–"],
+        ["Server", C.info ? `ClickHouse ${esc(C.info.version)} · up ${dur(C.info.uptime)}` : "–"],
+        ["Last refresh", C.updated ? ago(now, C.updated) : "–"]])}
+      ${C.error ? `<div class="err">${esc(C.error)}</div>` : ""}`;
+  }
+
+  // ---------------------------------------------------------------- investigation signals
+  const G = (C.signals || {}), gerr = C.signal_errors || {};
+  const one = (k, f) => (G[k] && G[k][0] ? G[k][0][f] : null);
+  const admin = Object.fromEntries((G.admin || []).map(r => [r.event, r]));
+  const lines = rows => `<div class="rows">${rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div>`;
+  const tile = (ico, title, n, body, why, cls = "") => `<div class="tile ${cls}"><div class="h"><span class="ico">${ico}</span>${esc(title)}</div>
+    <div class="n">${n}</div>${body}<div class="why">${why}</div></div>`;
+  const usdt = v => v == null ? "–" : short(Number(v) / 1e6) + " USDT";
+  const multisig = (G.multisig || []).find(r => r.contract_name === "usdt_owner_multisig") || {};
+  const gasfree = (G.multisig || []).find(r => r.contract_name === "gasfree_controller") || {};
+  const latest = G.latest_blacklist || [];
+  const evName = {AddedBlackList: ["frozen", "bad"], RemovedBlackList: ["unfrozen", "ok"], DestroyedBlackFunds: ["funds destroyed", "warn"]};
+  const tiles = [
+    tile("🧊", "Tether freezes", num(one("listed_now", "listed")), lines([
+      ["Addresses frozen (ever)", num(admin.AddedBlackList?.n ?? 0)], ["Unfrozen", num(admin.RemovedBlackList?.n ?? 0)],
+      ["Balances destroyed", `${num(admin.DestroyedBlackFunds?.n ?? 0)} · ${usdt(admin.DestroyedBlackFunds?.amount)}`],
+      ["Issued / redeemed", `${num(admin.Issue?.n ?? 0)} / ${num(admin.Redeem?.n ?? 0)}`]]),
+      "Wallets Tether has frozen on chain, from its own contract events. The number above is the count frozen right now."),
+    tile("⏳", "Freezes before they land", num(multisig.submissions ?? 0), lines([
+      ["Multisig calls", num(multisig.calls ?? 0)], ["Last one at block", num(multisig.last_block)]]),
+      "Tether submits every freeze to its multisig first, a minute or more before the freeze lands. Funds moved in between were drained ahead of it."),
+    tile("🔑", "Accounts activated", short((G.activations || []).reduce((a, r) => a + Number(r.n), 0)),
+      lines((G.activations || []).map(r => [esc(r.method.replace("Contract", "")), short(Number(r.n))])),
+      "Who paid to create each account. Wallets created by the same funder are a lead for linking them."),
+    tile("🎣", "Address poisoning (last 24 h)", num(one("poisoning_day", "n_zero_transfer_from")), lines([
+      ["USDT transactions in the window", short(Number(one("poisoning_day", "n_usdt_txs") ?? 0))],
+      ["Distinct senders", num(one("poisoning_day", "n_poisoners"))]]),
+      "Zero-value <code>transferFrom</code> calls that fake a transfer from the victim, the address-poisoning signature. Flagged as <code>spoofed</code> and never followed by tracing."),
+    tile("🔀", "Swaps into other stablecoins", short((G.tokens || []).reduce((a, r) => a + Number(r.n), 0)),
+      lines((G.tokens || []).map(r => [esc(r.token), `${short(Number(r.n))} transfers`])),
+      "USDT moved into USDD, A7A5 (the ruble token linked to Garantex) and others, a common way to get around a Tether freeze."),
+    tile("✍️", "Signed by someone else", short((G.signers || []).reduce((a, r) => a + Number(r.n), 0)),
+      lines((G.signers || []).map(r => [esc(r.contract_type.replace("Contract", "")), short(Number(r.n))])),
+      "Transactions signed with a delegated key or several keys. The signatures are kept, so the key that really controls the wallet can be recovered."),
+    tile("⛽", "GasFree transfers", short(gasfree.calls ?? 0), lines([["Last at block", num(gasfree.last_block)]]),
+      "USDT sent without TRX for fees. The sender shown on chain is a per-user contract; the real user is in the controller's events, which are kept."),
+    tile("🏷️", "Self-named accounts", short(one("names", "n")), "",
+      "Names owners gave their own accounts, such as exchange hot wallets. Useful as a hint, never as proof."),
   ];
+  const latestTile = `<div class="tile wide2"><div class="h"><span class="ico">📜</span>Latest Tether blacklist events</div>${latest.length ?
+    `<div class="scroll"><table style="margin-top:6px"><tr><th>Address</th><th>Event</th><th>Chain time (UTC)</th><th class="r">Block</th></tr>${latest.map(r => {
+      const [t, c] = evName[r.event] || [r.event, ""]; return `<tr><td class="mono">${esc(r.address)}</td><td class="${c}">${esc(t)}</td><td>${esc(r.ts)}</td><td class="r">${num(r.block)}</td></tr>`; }).join("")}</table></div>`
+    : `<div class="note">None in the blocks extracted so far.</div>`}<div class="why">Newest first, straight from the USDT contract's events.</div></div>`;
+  const anyErr = Object.keys(gerr).length ? `<div class="tile wide2"><div class="h">Not available</div><div class="err">${Object.entries(gerr).map(([k, v]) => esc(k + ": " + v)).join("<br>")}</div></div>` : "";
+  $("signals").innerHTML = C.signals ? tiles.join("") + latestTile + anyErr + `<div class="note" style="grid-column:1/-1">Refreshed ${ago(now, C.signals_updated)}. Counts cover only the blocks extracted so far (see Chain coverage).</div>`
+    : `<div class="note">Waiting for the first refresh from ClickHouse…</div>`;
+
+  // ---------------------------------------------------------------- host
+  const io = P.io_full || {}, ios = P.io_some || {}, cpu = P.cpu_some || {}, memp = P.memory_some || {};
+  const ioCls = io.avg60 >= 40 ? "bad" : io.avg60 >= 15 ? "warn" : "ok";
+  if (ioCls !== "ok") health.push(["warn", `disk stall ${io.avg60?.toFixed(0)}%`]);
+  const dk = d.disk, used = dk.used / dk.total, tr = d.traffic, mem = d.memory, nfs = M && /nfs/.test(M.fstype);
+  const gauge = (lbl, v, cls) => `<div class="gauge"><span>${lbl}</span>${bar((v ?? 0) / 100, cls)}<b class="${cls}" style="text-align:right">${v == null ? "–" : v.toFixed(0) + "%"}</b></div>`;
+  pill($("host-pill"), ioCls === "ok" ? "healthy" : "disk-bound", ioCls === "ok" ? "ok" : "warn");
+  $("host").innerHTML = `
+    <div class="note" style="margin-top:0">Time stalled waiting (last minute)</div>
+    ${gauge("Disk, all tasks", io.avg60, ioCls)}${gauge("Disk, some tasks", ios.avg60, ioCls)}
+    ${gauge("CPU", cpu.avg60, cpu.avg60 >= 40 ? "warn" : "ok")}${gauge("Memory", memp.avg60, memp.avg60 >= 20 ? "warn" : "ok")}
+    ${kv([["Data on", M ? `<code>${esc(M.source)}</code> · ${esc(M.fstype)}${nfs ? ` <span class="warn">(network storage)</span>` : ""}` : "–"],
+      ["Disk (data)", `${bytes(dk.used)} used · ${bytes(dk.free)} free · ${(used * 100).toFixed(1)} %`],
+      ["Memory", mem.total ? `${bytes(mem.total - mem.available)} used of ${bytes(mem.total)}` : "–"],
+      ["Load", d.load.map(x => x.toFixed(1)).join(" · ") + (d.cpus ? ` <span class="note">on ${d.cpus} CPUs</span>` : "")],
+      ["Traffic", !tr ? "–" : tr.error ? `<span class="bad">${esc(tr.error)}</span>` : `${num(tr.used_gb)} GB (${esc(tr.month)}) · rx ${bytes(tr.rx)} / tx ${bytes(tr.tx)}`]])}
+    ${bar(used, "", [[0.8, false], [0.9, true]])}<div class="note" style="margin-top:0">data disk · alert 80 %, pause 90 %</div>
+    ${ioCls !== "ok" ? `<div class="callout warn"><b>The server is waiting on its disk ${io.avg60?.toFixed(0)}% of the time</b> while CPU is ${cpu.avg60 < 5 ? "idle" : "busy " + cpu.avg60?.toFixed(0) + "%"}.
+      ${nfs ? "The data lives on network storage, so every database read and write makes a network round trip." : ""} More history workers would not go faster.</div>` : ""}`;
+
+  // ---------------------------------------------------------------- snapshot (compact once verified)
+  if (d.snapshot_verified) {
+    pill($("snap-pill"), "verified", "ok");
+    $("snap").innerHTML = `<div class="big ok" style="font-size:20px">md5 matched</div>` + (s ? kv([["Size", bytes(s.size)], ["Finished", esc(s.updated) + " UTC"]]) : "");
+  } else if (!s) { pill($("snap-pill"), "not started", "idle"); $("snap").innerHTML = `<div class="note">No snapshot state yet.</div>`; }
+  else {
+    const frac = s.size ? s.bytes / s.size : 0;
+    pill($("snap-pill"), s.error ? "failed" : s.status, s.error ? "bad" : "info");
+    $("snap").innerHTML = `<div class="big">${(frac * 100).toFixed(2)}%</div>${bar(frac)}${kv([["Downloaded", `${bytes(s.bytes)} of ${bytes(s.size)}`],
+      ["Rate", s.rate_mb_s != null ? s.rate_mb_s + " MB/s" : "–"], ["ETA", s.eta_hours != null ? dur(s.eta_hours * 3600) : "–"]])}${s.error ? `<div class="err">${esc(s.error)}</div>` : ""}`;
+  }
+
+  // ---------------------------------------------------------------- flow + lifecycle
+  const ingestCls = histCls === "bad" || etlCls === "bad" ? "bad" : histCls === "info" || etlCls === "ok" || etlCls === "info" ? "info" : histCls;
+  const sigTotal = (admin.AddedBlackList?.n ?? 0);
+  const stage = (cls, ico, t, sub, val, line) => `<div class="stage ${cls}"><div class="top"><span class="ico">${ico}</span><div><b class="t">${t}</b><div class="sub">${sub}</div></div></div>
+    <div class="val">${val}</div><div class="line">${line}</div></div>`;
+  const link = (active, label, value) => `<div class="link ${active ? "" : "idle"}"><span>${label}</span><div class="arrow"><i></i></div><b>${value}</b></div>`;
+  const blocksIn = (histRate || 0) + (rateOf(S, "etl", 1800) || 0);
+  $("flow").innerHTML = [
+    stage(nodeCls, "⛓️", "TRON node", "java-tron, full history", nodeVal, nodeLine),
+    link(blocksIn > 0, "blocks read", blocksIn > 0 ? `${blocksIn.toFixed(0)} /s` : "–"),
+    stage(ingestCls, "⚙️", "ETL", `live + ${num(runningW.length)} history workers`, `${(histFrac * 100).toFixed(1)}%`,
+      `history · ETA ${dur(histLeft)}${l.lag_blocks != null ? ` · live lag ${num(l.lag_blocks)}` : ""}`),
+    link(rowRate > 0, "rows written", rowRate > 0 ? `${short(rowRate * 60)} /min` : "–"),
+    stage(chCls === "bad" ? "bad" : T.length ? "ok" : "idle", "🗄️", "ClickHouse", `${T.length} tables, compressed`, short(chRows) + " rows", `${bytes(chBytes)} on disk`),
+    link(!!C.signals, "queried by", "views"),
+    stage(C.signals ? "ok" : "idle", "🔎", "Investigation data", "freezes, activations, signers…", num(sigTotal) + " freezes", `${short(one("names", "n"))} named accounts · ${short(gasfree.calls ?? 0)} GasFree`),
+  ].join("");
+  const order = ["0", "1", "2", "3"], ph = String(e.phase ?? ""), at = order.indexOf(ph[0]);
+  const phases = order.map((p, i) => at < 0 ? "wait" : i < at ? "done" : i === at ? (e.error ? "fail" : "run") : "wait");
+  if (e.phases) for (const [k, v] of Object.entries(e.phases)) { const i = order.indexOf(k); if (i >= 0) phases[i] = v; }
+  if (plan && plan.finished) phases[2] = "done";
+  const steps = [["Snapshot", "3.93 TB, md5 checked", d.snapshot_verified ? "done" : s ? "run" : "wait"],
+    ["Node", "full node, catch up", n.up ? (nodeCls === "ok" ? "done" : "run") : "wait"],
+    ["Phase 0", "checks, read speed", phases[0]], ["Phase 1 · Live", "follow the head", phases[1]],
+    ["Phase 2 · History", "block 0 → live start", phases[2]], ["Phase 3 · Go lite", "irreversible, gated", phases[3]]];
   $("steps").innerHTML = steps.map(([t, sub, st]) => `<div class="step ${st}"><b>${esc(t)}</b><span>${esc(sub)}</span></div>`).join("");
 
-  // ---- host
-  const dk = d.disk, used = dk.used / dk.total, tr = d.traffic, mem = d.memory;
-  const trHtml = !tr ? "–" : tr.error ? `<span class="bad">${esc(tr.error)}</span>` : `${num(tr.used_gb)} GB (${esc(tr.month)})`;
-  $("host").innerHTML = `
-    <div class="note" style="margin-top:0">Disk (/srv) · alert 80 %, pause 90 %</div>
-    ${bar(used, [[0.8, false], [0.9, true]])}
-    ${kv([["Disk", `${bytes(dk.used)} used · ${bytes(dk.free)} free · ${(used * 100).toFixed(1)} %`],
-      ["Traffic", trHtml], tr && !tr.error ? ["Rx / Tx", `${bytes(tr.rx)} / ${bytes(tr.tx)}`] : null,
-      ["Memory", mem.total ? `${bytes(mem.total - mem.available)} used of ${bytes(mem.total)}` : "–"],
-      ["Load", d.load.map(x => x.toFixed(2)).join(" · ")]])}`;
+  // ---------------------------------------------------------------- KPI tiles
+  const kpi = (left, lbl, v, sub) => `<div class="kpi">${left || ""}<div style="min-width:0"><div class="lbl">${lbl}</div><div class="v">${v}</div><div class="s">${sub}</div></div></div>`;
+  const behindS = n.up ? n.head.behind_s : null;
+  $("kpis").innerHTML = [
+    kpi(ring(histFrac), "History extracted", `${short(histDone)} blocks`, `of ${short(target)} · ${num(finishedW.length)} epochs done`),
+    kpi("", "History finishes", histLeft == null ? "–" : dur(histLeft), histLeft == null ? "measuring speed…" : `≈ ${isoMin(now + histLeft).slice(0, 10)} at ${histRate.toFixed(0)} blocks/s`),
+    kpi("", "Writing to ClickHouse", rowRate == null ? "–" : short(rowRate * 60) + "/min", `${short(chRows)} rows stored`),
+    kpi("", "Stored", bytes(chBytes), chBytes ? `${(chRaw / chBytes).toFixed(1)}× compressed · ${bytes(chRaw)} raw` : "–"),
+    kpi("", "Node behind the network", behindS == null ? "–" : behindS < 60 ? "in sync" : dur(behindS),
+      headRate == null ? "measuring…" : behindS < 60 ? "following the tip" : headRate > chainRate ? `gaining at ${(headRate - chainRate).toFixed(2)} blocks/s` : `<span class="warn">losing ${((chainRate - headRate) * 86400 / 28800).toFixed(2)} days a day</span>`),
+  ].join("");
+  const worst = health.reduce((a, h) => rank[h[0]] > rank[a[0]] ? h : a, ["ok", "all systems normal"]);
+  pill($("health"), health.length ? `${health.length} issue${health.length > 1 ? "s" : ""}: ${worst[1]}` : "all systems normal", health.length ? worst[0] : "ok");
+  $("alerts").innerHTML = health.length > 1 ? `<div class="note">${health.map(h => `<span class="${h[0]}">●</span> ${esc(h[1])}`).join(" &nbsp; ")}</div>` : "";
 
-  // ---- units
-  $("units").innerHTML = `<table><tr><th>Unit</th><th>State</th><th>Since</th><th>Memory</th><th>Restarts</th></tr>${
+  // ---------------------------------------------------------------- charts
+  $("charts").innerHTML = [
+    chart(S, "hist", {label: "History extraction", unit: "blocks/s", cls: "ok", fmt: v => v.toFixed(0)}),
+    chart(S, "rows", {label: "Rows written to ClickHouse", unit: "rows/s"}),
+    chart(S, "head", {label: "Node import (dashed: chain speed)", unit: "blocks/s", ref: chainRate, cls: nodeCls === "warn" ? "warn" : "", fmt: v => v.toFixed(2)}),
+    chart(S, "io", {label: "Disk stall, all tasks", unit: "%", mode: "level", cls: ioCls === "ok" ? "ok" : "warn", fmt: v => v.toFixed(0)}),
+    chart(S, "bytes", {label: "ClickHouse growth", unit: "MB/min", scale: 60 / 1e6, cls: "live", fmt: v => v.toFixed(1)}),
+  ].join("");
+
+  // ---------------------------------------------------------------- units
+  $("units").innerHTML = `<table><tr><th>Unit</th><th>State</th><th>Since</th><th class="r">Memory</th><th class="r">Restarts</th></tr>${
     Object.entries(U).map(([name, u]) => { const [t, c] = unitState(u);
       return `<tr><td><code>${esc(name)}</code></td><td class="${c}">${esc(t)}${u.SubState && t !== "not installed" ? ` <span class="note">(${esc(u.SubState)})</span>` : ""}</td>
-        <td>${esc(u.ActiveEnterTimestamp || "–")}</td><td>${bytes(u.MemoryCurrent)}</td><td>${num(u.NRestarts)}</td></tr>`; }).join("")}</table>
-    <div class="note">Unit memory includes the page cache of files it writes, so the snapshot stream shows tens of GB; the kernel reclaims it.</div>`;
+        <td>${esc(u.ActiveEnterTimestamp || "–")}</td><td class="r">${bytes(u.MemoryCurrent)}</td><td class="r">${num(u.NRestarts)}</td></tr>`; }).join("")}</table>
+    <div class="note">Unit memory includes the page cache of files the unit writes; the kernel reclaims it.</div>`;
 }
 
-let logUnit = "snapshot";
+// tooltips for the coverage map
+document.addEventListener("mousemove", ev => {
+  const t = ev.target.closest && ev.target.closest("[data-tip]"), tip = $("tip");
+  if (!t) { tip.style.display = "none"; return; }
+  tip.textContent = t.dataset.tip; tip.style.display = "block";
+  const x = Math.min(ev.clientX + 12, innerWidth - tip.offsetWidth - 8);
+  tip.style.left = x + "px"; tip.style.top = (ev.clientY + 14) + "px";
+});
+
+let logUnit = "history";
 function tabs() {
-  $("tabs").innerHTML = ["snapshot", "node", "etl"].map(u => `<button class="${u === logUnit ? "on" : ""}" data-u="${u}">${u}</button>`).join("");
+  $("tabs").innerHTML = ["history", "etl", "node", "clickhouse", "snapshot"].map(u => `<button class="${u === logUnit ? "on" : ""}" data-u="${u}">${u}</button>`).join("");
   $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { logUnit = b.dataset.u; tabs(); loadLog(); });
 }
 async function loadLog() {
@@ -291,7 +646,7 @@ async function loadLog() {
 }
 async function tick() {
   try { render(await (await fetch("/api/status")).json()); }
-  catch (err) { $("clock").innerHTML = `<span class="bad">page server not answering (${esc(err.message)})</span>`; }
+  catch (err) { pill($("health"), "page server not answering", "bad"); $("clock").textContent = String(err.message || err); }
 }
 tabs(); tick(); loadLog();
 setInterval(tick, 5000); setInterval(loadLog, 15000);

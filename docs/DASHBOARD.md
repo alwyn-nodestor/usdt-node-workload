@@ -15,20 +15,29 @@ It runs as the `blockline-usdt-dashboard` unit (user `usdt`, in the `systemd-jou
 the snapshot, node and ETL logs). `sudo systemctl restart blockline-usdt-dashboard` after a `git pull`.
 Requests with any Host other than 127.0.0.1 / localhost or a `--bind` address get 421, so a web page cannot read it by DNS rebinding.
 
-## What it reads
+## What it shows
 
-| Panel | Source |
-|---|---|
-| Pipeline | derived from the panels below: snapshot → node catch-up → Phases 0–3 |
-| Snapshot | `/srv/blockline-usdt/state/snapshot.json` (written by `blockline-usdt snapshot`) and `node/.snapshot-verified` |
-| Node | `/wallet/getnowblock`, `/wallet/getnodeinfo` on 18090, `/walletsolidity/getnowblock` on 18091 |
-| ETL | `/srv/blockline-usdt/state/etl.json` (contract below) |
-| Host | disk of `/srv`, `/srv/blockline-shared/bandwidth.json`, `/proc/meminfo`, load |
-| Services | `systemctl show` for the snapshot, node, etl and dashboard units |
-| Log | `journalctl -u <unit> -n 60` |
+| Panel | What it answers | Source |
+|---|---|---|
+| Pipeline | where data is moving right now: node → ETL → ClickHouse → investigation data, with blocks/s and rows/min on each link; the lifecycle from snapshot to go-lite below it | the panels below |
+| Headline figures | history extracted (and finish date at the current speed), rows written a minute, size on disk and compression, how far the node is behind the network | the panels below |
+| Chain coverage | one square per epoch (201,600 blocks): done, being extracted (filled to its progress), waiting, failed, live; hover for blocks and approximate chain date | `state/etl-history.json`, `state/etl-range-*.json` |
+| History workers | each running worker: epoch, chain date, progress, speed, time left, last write (silent for 15 min = warning) | `state/etl-range-*.json` |
+| TRON node | head, solidified, import speed against the chain's 0.33 blocks/s, catch-up estimate or "falling behind" | `/wallet/getnowblock`, `/wallet/getnodeinfo` on 18090, `/walletsolidity/getnowblock` on 18091 |
+| Live ETL | last block, lag behind the solidified head, per-block checks | `state/etl.json` (contract below) |
+| Trends | history blocks/s, rows/s, node import against chain speed, disk stall, ClickHouse growth | one sample a minute, in memory |
+| ClickHouse | every table grouped by purpose, with what it holds, rows, size, share, compression, parts; merges, disk, version | `system.parts`, `system.merges`, `system.disks` (every minute) |
+| Investigation signals | Tether freezes and destroyed funds, freezes submitted to the multisig, activations, address poisoning in the last day, swaps into other stablecoins, non-owner signers, GasFree, account names, latest blacklist events | small `usdt` tables and the last day of `usdt_tx_costs` (every 5 minutes) |
+| Host | time stalled on disk / CPU / memory (`/proc/pressure`), which filesystem holds the data (an NFS data root is flagged), disk, memory, load, traffic | `/proc`, `/srv/blockline-shared/bandwidth.json` |
+| Snapshot, Services, Log | as before; the log has history, etl, node, clickhouse and snapshot tabs | `snapshot.json`, `systemctl show`, `journalctl` |
+
+ClickHouse is read with `readonly=1` and a time limit on each query, in a background thread, so a slow or stopped
+ClickHouse never delays the page. The investigation queries touch only small tables or `usdt_tx_costs` (sorted by
+block); `usdt_legs` is sorted by address and is never scanned from here.
 
 The rate charts come from one sample a minute kept in memory (a day); they start empty when the page server restarts.
-"Blocks to go" for the node is estimated from the clock (one block every 3 s), not asked of the network.
+"Blocks to go" for the node is estimated from the clock (one block every 3 s), not asked of the network. Chain dates
+on the coverage map are estimated the same way from block 0 (2018-06-25).
 
 ## ETL contract: `state/etl.json`
 

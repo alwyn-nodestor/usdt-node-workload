@@ -36,6 +36,12 @@ SOLID = "http://127.0.0.1:18091/walletsolidity"
 SEAL_MARGIN = 1000
 FETCHERS = 6
 HISTORY_WORKERS = int(os.environ.get("BLOCKLINE_USDT_HISTORY_WORKERS", 4))  # range workers at a time (x FETCHERS calls)
+# The node comes first. Every ETL call is a read on the node's database (on NFS), and those reads slow the node's
+# block import, so live and range runs do nothing while the node is behind the chain. A run starts (or resumes) when
+# the solidified head is at most SYNCED_AGE old (it trails the head by ~19 blocks, ~1 min) and pauses past BEHIND_AGE.
+SYNCED_AGE = int(os.environ.get("BLOCKLINE_USDT_ETL_SYNCED_AGE", 180))
+BEHIND_AGE = int(os.environ.get("BLOCKLINE_USDT_ETL_BEHIND_AGE", 600))
+PAUSE_POLL = 30
 
 
 def log(msg):
@@ -58,8 +64,14 @@ def post(path, body, tries=8):
             delay = min(delay * 2, 120)
 
 
+def solid_now():
+    """(number, age in seconds) of the solidified head."""
+    raw = post("getnowblock", {})["block_header"]["raw_data"]
+    return raw["number"], max(0, time.time() - raw.get("timestamp", 0) / 1000)
+
+
 def solid_head():
-    return post("getnowblock", {})["block_header"]["raw_data"]["number"]
+    return solid_now()[0]
 
 
 def fetch(num):
@@ -96,6 +108,31 @@ class Run:
         self.rate_mark = (time.time(), cur["next_block"])
         self.rate = None
         self.solid = None
+        self.paused = None   # None until the first check; then True while the node is behind (see SYNCED_AGE)
+        self.node_age = None
+
+    def node_behind(self):
+        """True while the node is behind the chain: flushes, records the pause, and waits PAUSE_POLL seconds."""
+        self.solid, self.node_age = solid_now()
+        limit = BEHIND_AGE if self.paused is False else SYNCED_AGE
+        behind = self.node_age > limit
+        if behind != self.paused:
+            if behind:
+                self.flush()
+                age = f"{self.node_age / 3600:.1f} h" if self.node_age >= 3600 else f"{self.node_age / 60:.0f} min"
+                log(f"paused: the node's solidified head is {age} old; "
+                    f"resuming when it is under {SYNCED_AGE} s (the node imports first)")
+            elif self.paused:
+                log(f"resumed: the node has caught up (solidified head {self.node_age:.0f} s old)")
+            self.paused = behind
+            self.cur["paused"] = behind
+            if behind:
+                self.cur["blocks_per_s"] = None
+            write_json(self.cursor_path, self.cur)
+        if behind:
+            self.on_flush(self)
+            time.sleep(PAUSE_POLL)
+        return behind
 
     def _reset_buf(self, first):
         self.buf, self.buf_first, self.buf_since = {"block_headers": []}, first, time.time()
@@ -149,7 +186,8 @@ class Run:
                     self.flush()
                     log(f"range done at block {nxt - 1}")
                     return
-                self.solid = solid_head()
+                if self.node_behind():
+                    continue
                 top = self.solid if self.stop is None else min(self.solid, self.stop)
                 if nxt > top:
                     if self.due(nxt):
@@ -273,6 +311,7 @@ def status(run):
         hist = {"next_block": done, "target_block": size,
                 "workers": plan["workers"] if plan else len(workers),
                 "blocks_per_s": round(sum(c.get("blocks_per_s") or 0 for c in workers if not c.get("finished")), 2),
+                "paused": sum(1 for c in workers if c.get("paused") and not c.get("finished")),
                 "note": "blocks done of blocks assigned, over all range workers"}
     rows = dict(cur["rows"])
     for c in workers:
@@ -284,7 +323,8 @@ def status(run):
         phases["2"] = "fail" if plan.get("error") else "done" if plan.get("finished") else "run"
     write_json(STATE / "etl.json", {
         "updated": now_utc(), "phase": "1", "phases": phases,
-        "state": "following" if lag is not None and lag < 200 else "catching up",
+        "state": "waiting for the node" if run.paused else "following" if lag is not None and lag < 200 else "catching up",
+        "paused": bool(run.paused), "node_age_s": None if run.node_age is None else round(run.node_age),
         "live": {"start_block": cur["start_block"], "last_block": cur["next_block"] - 1, "lag_blocks": lag,
                  "solid_head": run.solid, "blocks_per_s": cur.get("blocks_per_s"), "blocks_done": cur["blocks_done"]},
         "history": hist,

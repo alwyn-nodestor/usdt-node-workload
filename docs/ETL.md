@@ -18,6 +18,18 @@ The system python has no `venv` module and there is no root, so the venv is made
 
 pyarrow is still used: batches travel to ClickHouse as parquet.
 
+## The node comes first
+
+Every ETL call is a read on the node's database, which is on NFS. While the node is behind the chain, those reads
+(above all the history's: old blocks, never cached) slow its block import below the chain's 0.33 blocks/s. So the
+live run and every range worker check the solidified head's age before each window of blocks:
+
+- older than `BLOCKLINE_USDT_ETL_SYNCED_AGE` (180 s) at start: wait, polling every 30 s;
+- once running, older than `BLOCKLINE_USDT_ETL_BEHIND_AGE` (600 s): flush the batch, pause, and resume under 180 s.
+
+The units stay active while they wait; the status page shows the live run as "waiting for the node" and the log
+says `paused` / `resumed`. Nothing needs stopping by hand.
+
 ## Per block
 
 1. `getblockbynum` and `gettransactioninfobyblocknum` (hex addresses; stored as base58 `T…`).

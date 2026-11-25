@@ -362,7 +362,8 @@ function render(d) {
         ["Peers", `${num(n.peers)} connected · ${num(n.active_peers)} active`], ["Version", esc(n.version || "–")],
         ["Memory (unit)", bytes(U["blockline-usdt-node"]?.MemoryCurrent)], ["Up since", esc(U["blockline-usdt-node"]?.ActiveEnterTimestamp || "–")]])}
       ${losing ? `<div class="callout warn"><b>The node imports blocks slower than the chain produces them.</b> New blocks reach the live
-        ETL only as fast as the node imports them. The history ingestion is not affected: it reads blocks the node already holds.
+        ETL only as fast as the node imports them. The ETL (live and history) pauses while the node is behind: its reads go to
+        the same database and slow the import down.
         ${M && /nfs/.test(M.fstype) ? `The node's database is on network storage (<code>${esc(M.source)}</code>, ${esc(M.fstype)}), and the disk stall below is high: that is the likely cause.` : ""}</div>` : ""}`;
   }
   $("node").innerHTML = nodeHtml;

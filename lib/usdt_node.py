@@ -11,6 +11,8 @@ node's APIs are unreachable from outside; peer port 18888 is forwarded from 47.2
                              verify its md5; resumes a broken connection at the byte it stopped (HTTP Range)
   blockline-usdt snapshot-next   the newer snapshot (SNAPSHOT_NEXT) into node/next/, while the node keeps running
   blockline-usdt swap-snapshot   with the node stopped: node/next/ becomes the live database, the old one is kept aside
+  blockline-usdt catchup     watchdog (timer, every 15 min): node far behind and not catching up -> newest snapshot,
+                             download, swap, restart; no human needed
   blockline-usdt status      snapshot progress, node head/solidified block, peers, disk
 """
 import argparse
@@ -384,13 +386,20 @@ def cmd_snapshot(_):
 
 
 def cmd_snapshot_next(_):
-    """The newer snapshot into node/next/, beside the live database; `swap-snapshot` moves it in."""
+    """The newer snapshot into node/next/, beside the live database; `swap-snapshot` moves it in. Which snapshot:
+    the one `catchup` chose (state/snapshot-next-target.json), else SNAPSHOT_NEXT."""
     _state_file[0] = "snapshot-next.json"
-    stream_snapshot(SNAPSHOT_NEXT, NEXT)
+    target = read_json(STATE / "snapshot-next-target.json") or {}
+    stream_snapshot({"base": target.get("base") or SNAPSHOT_NEXT["base"], "file": SNAPSHOT["file"]}, NEXT)
 
 
 def cmd_swap_snapshot(_):
-    """With the node stopped: node/output-directory -> node/output-directory.<old date>, node/next/... -> live."""
+    swap_snapshot()
+
+
+def swap_snapshot():
+    """With the node stopped: node/output-directory -> node/output-directory.<old date>, node/next/... -> live.
+    Returns the old database's path."""
     live, new = NODE / "output-directory", NEXT / "output-directory"
     if not (NEXT / ".snapshot-verified").exists() or not (new / "database").is_dir():
         sys.exit(f"no verified snapshot in {NEXT}: run snapshot-next first")
@@ -406,6 +415,18 @@ def cmd_swap_snapshot(_):
     new.rename(live)
     (NEXT / ".snapshot-verified").replace(marker)
     log(f"swapped: {live} is now {now}; the previous database is {old} (delete it once the node runs on the new one)")
+    return old
+
+
+def unswap_snapshot(old):
+    """Undo swap_snapshot (node stopped): the new database goes back to node/next/, `old` goes live again."""
+    live, marker = NODE / "output-directory", NODE / ".snapshot-verified"
+    NEXT.mkdir(parents=True, exist_ok=True)
+    live.rename(NEXT / "output-directory")
+    marker.replace(NEXT / ".snapshot-verified")
+    old.rename(live)
+    marker.write_text(json.dumps({"url": f"{SNAPSHOT['base'].rsplit('/backup', 1)[0]}/backup{old.name.split('.')[-1]}/{SNAPSHOT['file']}"}))
+    log(f"swapped back: {live} is the previous database again")
 
 
 def stream_snapshot(snapshot, dest):
@@ -499,6 +520,209 @@ def stream_snapshot(snapshot, dest):
     log(f"snapshot verified (md5 {got}) in {target}")
 
 
+# --- Catch-up watchdog ---------------------------------------------------------------------------------------------
+#
+# `blockline-usdt catchup`, every 15 min from blockline-usdt-catchup.timer as the usdt user (no root: a polkit rule
+# lets usdt start/stop the blockline-usdt units, systemd/49-blockline-usdt.rules). When the node is far behind and its
+# import speed will not close the gap soon, it finds the newest snapshot on the mirror, streams it into node/next/
+# (blockline-usdt-snapshot-next) while the node keeps running, swaps it in once its md5 matches, restarts the node and
+# the ETL (which pauses itself until the node has caught up), and deletes the old database a day later. A snapshot
+# the node does not start on is swapped back and never tried again.
+
+CATCHUP_STATE = "catchup.json"
+CATCHUP_BEHIND_H = float(os.environ.get("BLOCKLINE_USDT_CATCHUP_BEHIND_H", 24))   # act only when the head is older
+CATCHUP_MAX_ETA_H = float(os.environ.get("BLOCKLINE_USDT_CATCHUP_MAX_ETA_H", 48))  # ...and peers would take longer
+CATCHUP_WINDOW_H = 6           # import speed measured over this long (samples every run)
+CATCHUP_MIN_GAIN_D = 2         # a snapshot must be at least this many days newer than the node's head
+CATCHUP_KEEP_OLD_H = 24        # the previous database is deleted after the node has run this long on the new one
+CHAIN_BPS = 1 / 3              # one block every 3 s
+UNITS_ETL = ["blockline-usdt-history", "blockline-usdt-etl"]
+MIRROR = SNAPSHOT["base"].rsplit("/backup", 1)[0]
+
+
+def read_json(path):
+    try:
+        return json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def systemctl(*args):
+    r = subprocess.run(["systemctl", *args], capture_output=True, text=True)
+    if r.returncode != 0 and args[0] not in ("show", "is-active"):
+        raise RuntimeError(f"systemctl {' '.join(args)}: {(r.stderr or r.stdout).strip()}")
+    return r.stdout.strip()
+
+
+def unit_state(name):
+    return systemctl("show", "-p", "ActiveState", "--value", name)
+
+
+def node_head():
+    """(number, block time in s) of the node's head, or None while its API does not answer."""
+    raw = api("/wallet/getnowblock").get("block_header", {}).get("raw_data")
+    return (raw["number"], raw["timestamp"] / 1000) if raw else None
+
+
+def mirror_snapshots():
+    """[(YYYYMMDD, base url)] of the FullNode snapshots on the mirror that have their md5 published, newest first."""
+    import re
+    page = urllib.request.urlopen(urllib.request.Request(MIRROR + "/", headers=UA), timeout=60).read().decode()
+    found = []
+    for day in sorted(set(re.findall(r"backup(\d{8})", page)), reverse=True):
+        base = f"{MIRROR}/backup{day}"
+        try:
+            urllib.request.urlopen(urllib.request.Request(f"{base}/{SNAPSHOT['file']}.md5sum", headers=UA), timeout=30).read()
+            found.append((day, base))
+        except (urllib.error.URLError, OSError):
+            continue
+    return found
+
+
+def wait_node(timeout_s=1800):
+    end = time.time() + timeout_s
+    while time.time() < end:
+        if unit_state("blockline-usdt-node") == "failed":
+            return None
+        head = node_head()
+        if head:
+            return head
+        time.sleep(10)
+    return None
+
+
+def cmd_catchup(_):
+    import calendar
+    st = read_json(STATE / CATCHUP_STATE) or {}
+    now = time.time()
+
+    def save(**fields):
+        st.update(fields, updated=time.strftime("%F %T"))
+        STATE.mkdir(parents=True, exist_ok=True)
+        tmp = STATE / (CATCHUP_STATE + ".tmp")
+        tmp.write_text(json.dumps(st, indent=1))
+        tmp.replace(STATE / CATCHUP_STATE)
+
+    def say(msg, **fields):
+        log(msg)
+        save(last=msg, **fields)
+
+    head = node_head()
+    samples = [x for x in st.get("samples", []) if now - x[0] <= 2 * CATCHUP_WINDOW_H * 3600]
+    if head:
+        samples.append([round(now), head[0]])
+    st["samples"] = samples
+    behind_h = (now - head[1]) / 3600 if head else None
+    old = [x for x in samples if now - x[0] >= CATCHUP_WINDOW_H * 3600]
+    rate = (head[0] - old[-1][1]) / (now - old[-1][0]) if head and old else None
+    eta_h = None
+    if behind_h is not None and rate is not None:
+        gain = rate - CHAIN_BPS
+        eta_h = behind_h * 3600 * CHAIN_BPS / gain / 3600 if gain > 0 else float("inf")
+    save(behind_h=None if behind_h is None else round(behind_h, 2), rate_bps=None if rate is None else round(rate, 3),
+         eta_h=None if eta_h in (None, float("inf")) else round(eta_h, 1), never_catches_up=eta_h == float("inf"))
+
+    download = unit_state("blockline-usdt-snapshot-next")
+    verified = (NEXT / ".snapshot-verified").exists()
+    healthy = behind_h is not None and behind_h < CATCHUP_BEHIND_H
+
+    # 1. a previous database, a day after a swap the node runs well on: delete it
+    prev = st.get("old_db")
+    if prev and Path(prev).exists() and healthy and now - st.get("swapped_at", now) > CATCHUP_KEEP_OLD_H * 3600:
+        say(f"deleting the previous database {prev}")
+        shutil.rmtree(prev)
+        say(f"deleted {prev}", old_db=None)
+
+    # 2. the node caught up by itself: a download in flight is no longer needed
+    if healthy:
+        if download in ("activating", "active"):
+            systemctl("stop", "blockline-usdt-snapshot-next")
+            say("the node caught up over peers; stopped the snapshot download")
+        elif verified:
+            shutil.rmtree(NEXT)
+            say("the node caught up over peers; deleted the downloaded snapshot")
+        else:
+            say(f"node {behind_h:.1f} h behind: fine" if behind_h > 0.1 else "node at the chain head: fine")
+        return
+
+    # 3. a verified snapshot: swap it in if it is still ahead of the node
+    if verified and download not in ("activating", "active"):
+        url = json.loads((NEXT / ".snapshot-verified").read_text())["url"]
+        day = url.split("/backup", 1)[-1][:8]
+        if head and calendar.timegm(time.strptime(day, "%Y%m%d")) < head[1] + 86400:
+            shutil.rmtree(NEXT)
+            say(f"snapshot {day} is no newer than the node's head; deleted it")
+            return
+        if st.get("old_db") and Path(st["old_db"]).exists():
+            say(f"deleting {st['old_db']} before the swap (each database is ~4 TB)")
+            shutil.rmtree(st["old_db"])
+        say(f"swapping in snapshot {day}: stopping the ETL and the node", phase="swapping")
+        for u in UNITS_ETL + ["blockline-usdt-node"]:
+            systemctl("stop", u)
+        prev = swap_snapshot()
+        systemctl("start", "blockline-usdt-node")
+        got = wait_node()
+        if not got:
+            systemctl("stop", "blockline-usdt-node")
+            unswap_snapshot(prev)
+            shutil.rmtree(NEXT)
+            systemctl("start", "blockline-usdt-node")
+            for u in UNITS_ETL:
+                systemctl("start", u)
+            say(f"the node did not start on snapshot {day}: swapped back, deleted it, will not use it again",
+                bad=sorted(set(st.get("bad", [])) | {day}), phase="watching")
+            return
+        for u in UNITS_ETL:
+            systemctl("start", u)
+        say(f"node runs on snapshot {day}, head block {got[0]} ({(now - got[1]) / 3600:.0f} h behind)",
+            phase="watching", old_db=str(prev), swapped_at=time.time(), samples=[], swaps=st.get("swaps", 0) + 1)
+        return
+
+    if download in ("activating", "active"):
+        p = read_json(STATE / "snapshot-next.json") or {}
+        say(f"downloading {p.get('url', '?').split('/')[-2]}: {p.get('percent', 0)}%, ETA {p.get('eta_hours', '?')} h",
+            phase="downloading")
+        return
+    if download == "failed":
+        p = read_json(STATE / "snapshot-next.json") or {}
+        say(f"the snapshot download failed ({p.get('error')}); starting it again", phase="watching")
+
+    # 4. behind: is the node going to make it over peers?
+    if head is None:
+        say("the node's API does not answer; nothing to decide on", phase="watching")
+        return
+    if eta_h is None:
+        say(f"node {behind_h:.1f} h behind; measuring its import speed ({CATCHUP_WINDOW_H} h needed)", phase="watching")
+        return
+    if eta_h <= CATCHUP_MAX_ETA_H:
+        say(f"node {behind_h:.1f} h behind, catching up at {rate:.2f} blocks/s (ETA {eta_h:.0f} h); no snapshot needed",
+            phase="watching")
+        return
+
+    # 5. it will not: newest snapshot on the mirror, if it gains enough
+    bad = set(st.get("bad", []))
+    snaps = [s for s in mirror_snapshots() if s[0] not in bad]
+    if not snaps:
+        say("no usable snapshot on the mirror", phase="watching")
+        return
+    day, base = snaps[0]
+    gain_d = (calendar.timegm(time.strptime(day, "%Y%m%d")) - head[1]) / 86400
+    if gain_d < CATCHUP_MIN_GAIN_D:
+        say(f"node {behind_h:.0f} h behind and not catching up, but the newest snapshot ({day}) is only "
+            f"{gain_d:.1f} days ahead of it; waiting for a newer one", phase="watching")
+        return
+    if st.get("old_db") and Path(st["old_db"]).exists():
+        say(f"deleting {st['old_db']} to make room for the download")
+        shutil.rmtree(st["old_db"])
+        save(old_db=None)
+    if NEXT.exists() and not (NEXT / ".snapshot-partial").exists():
+        shutil.rmtree(NEXT)  # leftovers of a snapshot that was not used
+    (STATE / "snapshot-next-target.json").write_text(json.dumps({"base": base, "chosen": time.strftime("%F %T")}))
+    systemctl("start", "--no-block", "blockline-usdt-snapshot-next")
+    say(f"node {behind_h:.0f} h behind and gaining nothing ({rate:.2f} blocks/s against the chain's 0.33): "
+        f"started downloading snapshot {day} ({gain_d:.0f} days ahead)", phase="downloading", target=base)
+
+
 # --- Status -----------------------------------------------------------------------------------------------------------
 
 def api(path, port=HTTP_PORT):
@@ -537,6 +761,7 @@ def main():
     sub.add_parser("snapshot").set_defaults(fn=cmd_snapshot)
     sub.add_parser("snapshot-next").set_defaults(fn=cmd_snapshot_next)
     sub.add_parser("swap-snapshot").set_defaults(fn=cmd_swap_snapshot)
+    sub.add_parser("catchup").set_defaults(fn=cmd_catchup)
     sub.add_parser("status").set_defaults(fn=cmd_status)
     args = p.parse_args()
     args.fn(args)

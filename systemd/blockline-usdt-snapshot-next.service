@@ -12,4 +12,5 @@ Group=usdt
 ExecStart=/home/usdt/blockline-usdt/bin/blockline-usdt snapshot-next
 TimeoutStartSec=infinity
 Nice=10
+# 8 parallel connections (the default): at 24 the mirror answered many ranges with 404 and the stream slowed to 15 MB/s
 IOSchedulingClass=idle

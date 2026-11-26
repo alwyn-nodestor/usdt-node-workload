@@ -50,25 +50,31 @@ The stream resumes a dropped connection at the byte it stopped (HTTP Range, one 
 that parallel or segmented downloads get 404). It stops if free disk would fall below 200 GB. The node unit will not
 start until `.snapshot-verified` exists (md5 matched and `output-directory/database` present).
 
-## Moving to a newer snapshot
+## Catching up from a newer snapshot (automatic)
 
 The node started from the 2026-11-06 snapshot on 2026-11-22 and could not catch up over peers: the public nodes it
-found were full (`TOO_MANY_PEERS`) and it held 0-1 peers at 0.03-0.14 blocks/s, under the chain's 0.33. So a newer
-snapshot (`SNAPSHOT_NEXT` in `lib/usdt_node.py`, `backup20261124`, 3.98 TB, md5 `3a6dc8db478e8b727abbddb48efd733c`) is
-streamed beside the live database and swapped in:
+found were full (`TOO_MANY_PEERS`) and it held 0-1 peers at 0.03-0.14 blocks/s, under the chain's 0.33. Since
+2026-11-26 a watchdog handles that case with no one at the keyboard:
 
-```
-sudo systemctl start --no-block blockline-usdt-snapshot-next   # node/next/, ~37 h; the node keeps running
-cat /srv/blockline-usdt/state/snapshot-next.json                 # or the status page's snapshot panel
-# once its status is "verified":
-sudo systemctl stop blockline-usdt-history blockline-usdt-etl blockline-usdt-node
-sudo -u usdt /home/usdt/blockline-usdt/bin/blockline-usdt swap-snapshot
-sudo systemctl start blockline-usdt-node blockline-usdt-etl blockline-usdt-history
-```
+`blockline-usdt-catchup.timer` runs `blockline-usdt catchup` every 15 minutes as the `usdt` user. Each run:
 
-`swap-snapshot` refuses while the node API answers or before the md5 has matched. It renames, so it takes seconds:
-the old database stays as `node/output-directory.20261106` until it is deleted by hand, once the node runs on the
-new one. The ETL cursors are block numbers, so the live run and the history carry on from where they were.
+1. Records the node's head and measures its import speed over the last 6 hours.
+2. Node under 24 h behind (`BLOCKLINE_USDT_CATCHUP_BEHIND_H`): nothing to do. A download in flight is stopped, a
+   downloaded snapshot deleted, and the previous database deleted 24 h after a swap.
+3. Further behind, and at its speed the gap would take over 48 h to close (`BLOCKLINE_USDT_CATCHUP_MAX_ETA_H`), or
+   never: it lists the mirror (`http://35.247.128.170/backupYYYYMMDD`), takes the newest snapshot with a published md5
+   that is at least 2 days ahead of the node's head, and starts `blockline-usdt-snapshot-next`: the snapshot streams
+   into `node/next/` (about 22 MB/s, ~2 days; 8 connections, the mirror refuses more) while the node keeps running.
+4. Once the md5 has matched: stops the ETL and the node, swaps the databases (renames, seconds), starts the node and
+   waits up to 30 min for its API, then starts the ETL, which pauses itself until the node has caught up. If the node
+   does not come up, the old database is swapped back and that snapshot is never tried again (`bad` in the state).
+
+Its state and last decision: `/srv/blockline-usdt/state/catchup.json`, the status page's snapshot panel, and
+`journalctl -u blockline-usdt-catchup`. Root is not needed at run time: `/etc/polkit-1/rules.d/49-blockline-usdt.rules`
+(`systemd/49-blockline-usdt.rules`) lets `usdt` start, stop and restart the node, ETL, history and snapshot-next units,
+nothing else. Disk: the old database (~4 TB) is deleted before a new download starts; free space is checked first.
+
+By hand, the same steps are `blockline-usdt snapshot-next` and, with the node stopped, `blockline-usdt swap-snapshot`.
 
 ## First checks once the node runs (Phase 0)
 

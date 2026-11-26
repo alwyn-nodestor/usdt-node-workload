@@ -1,0 +1,13 @@
+[Unit]
+Description=blockline-usdt catch-up watchdog: node far behind and not catching up -> newest snapshot, download, swap, restart
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=usdt
+Group=usdt
+# Starting and stopping the blockline-usdt units as usdt is allowed by /etc/polkit-1/rules.d/49-blockline-usdt.rules.
+ExecStart=/home/usdt/blockline-usdt/bin/blockline-usdt catchup
+# a swap waits up to 30 min for the node; deleting an old ~4 TB database on NFS takes hours
+TimeoutStartSec=infinity

@@ -13,7 +13,7 @@ transactions**. Management cleared exceeding the 1 TB monthly traffic allowance 
 | Free disk | 5.5 TB on `/` (shared with BTC and the forks) |
 | Traffic guard | counts rx + tx; stops `bitcoind` at 950 GB unless the month is in `limits_off_months`. November 2026 is listed in the BTC and ZEC configs (owner, 2026-11-07), so neither guard stops a node this month |
 | Port 8090 | taken by blockline-btc's hot service, so the node uses 18090/18091 (HTTP) and 50551/50561 (gRPC) |
-| Firewall | the AceCloud security group allows inbound only SSH from the admin IP and TCP 8333, so the node's API ports and peer port 18888 are unreachable from outside. No host firewall (owner, 2026-11-07) |
+| Firewall | the provider's external (physical) firewall NATs public 47.29.26.7 to this VM's only address, 10.120.130.105. Forwarded: SSH on 7722, and TRON peer port 18888 TCP and UDP (2026-11-26). The node's API ports (18090, 18091, gRPC) and the status page are not forwarded. Host ufw is disabled (`/etc/ufw/ufw.conf` ENABLED=no) and stays off |
 
 ## Pinned runtime
 

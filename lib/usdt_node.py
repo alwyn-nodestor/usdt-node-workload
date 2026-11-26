@@ -60,28 +60,15 @@ HTTP_PORT, SOLIDITY_PORT, RPC_PORT, RPC_SOLIDITY_PORT = 18090, 18091, 50551, 505
 
 # Public address the provider's external firewall NATs to this VM (10.120.130.105), with 18888 TCP and UDP forwarded.
 PUBLIC_IP = "47.29.26.7"
-# The release config's seed.node list (java-tron GreatVoyage-v4.8.2.4); every one accepted a TCP connect from here.
-SEED_PEERS = [f"{ip}:18888" for ip in """
-    3.225.171.164 52.8.46.215 3.79.71.167 108.128.110.16 18.133.82.227 35.180.81.133 13.210.151.5 18.231.27.82
-    3.12.212.122 52.24.128.7 15.207.144.3 3.39.38.55 54.151.226.240 35.174.93.198 18.210.241.149 54.177.115.127
-    54.254.131.82 18.167.171.167 54.167.11.177 35.74.7.196 52.196.244.176 54.248.129.19 43.198.142.160 3.0.214.7
-    54.153.59.116 54.153.94.160 54.82.161.39 54.179.207.68 18.142.82.44 18.163.230.203""".split()]
-
 # Edits to the official config: (exact text, replacement). Each must match exactly once, so an upstream change to the
 # file fails loudly here instead of silently leaving a default in place.
 CONFIG_EDITS = [
     # Peers (2026-11-26). At 10 / 5 the node held 0-1 peers and imported 0.12 blocks/s, under the chain's 0.33, for
-    # days: the busy public nodes it found refused it. More peers cost traffic, but a node that cannot keep up is
+    # days: the busy public nodes it found refused it (TOO_MANY_PEERS). Do not put the seed nodes in node.active: the
+    # node then redials them non-stop and they ban it (TIME_BANNED, 16k times in a day). More peers cost traffic, but a node that cannot keep up is
     # useless. Inbound 18888 (TCP and UDP) is forwarded from 47.29.26.7 by the provider's external firewall.
     ("  maxConnections = 30\n  minConnections = 8\n  minActiveConnections = 3\n",
      "  maxConnections = 60\n  minConnections = 20\n  minActiveConnections = 10\n"),
-    # the official seed nodes as always-dial peers, not only as discovery seeds (all accepted TCP from here, 2026-11-26)
-    ("""  active = [
-    # Active establish connection in any case
-    # "ip:port",
-    # "ip:port"
-  ]
-""", "  active = [\n" + "".join(f'    "{p}",\n' for p in SEED_PEERS) + "  ]\n"),
     # the VM only has a private address; advertise the public one the provider NATs to it
     ("node.discovery = {\n  enable = true\n  persist = true\n}\n",
      f'node.discovery = {{\n  enable = true\n  persist = true\n  external.ip = "{PUBLIC_IP}"\n}}\n'),

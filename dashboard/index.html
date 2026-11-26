@@ -553,7 +553,18 @@ function render(d) {
       ${nfs ? "The data lives on network storage, so every database read and write makes a network round trip." : ""} More history workers would not go faster.</div>` : ""}`;
 
   // ---------------------------------------------------------------- snapshot (compact once verified)
-  if (d.snapshot_verified) {
+  const sn = d.snapshot_next;
+  if (sn && sn.status !== "verified" || d.snapshot_next_waiting) {
+    // a newer snapshot streaming into node/next/ while the node runs on the old one
+    const frac = sn && sn.size ? sn.bytes / sn.size : 0, date = (sn?.url || "").match(/backup(\d{4})(\d{2})(\d{2})/);
+    const what = date ? `${date[1]}-${date[2]}-${date[3]} snapshot` : "newer snapshot";
+    pill($("snap-pill"), sn?.error ? "failed" : d.snapshot_next_waiting ? "ready to swap" : "downloading", sn?.error ? "bad" : d.snapshot_next_waiting ? "ok" : "info");
+    $("snap").innerHTML = `<div class="note" style="margin-top:0">Downloading the ${what} beside the live database; the node keeps running until the swap.</div>
+      <div class="big">${(frac * 100).toFixed(2)}%</div>${bar(frac)}${kv([["Downloaded", `${bytes(sn?.bytes)} of ${bytes(sn?.size)}`],
+      ["Rate", sn?.rate_mb_s != null ? sn.rate_mb_s + " MB/s" : "–"], ["ETA", sn?.eta_hours != null ? dur(sn.eta_hours * 3600) : "–"]])}
+      ${d.snapshot_next_waiting ? `<div class="callout">md5 matched. Swap it in: stop the node, <code>blockline-usdt swap-snapshot</code>, start the node.</div>` : ""}
+      ${sn?.error ? `<div class="err">${esc(sn.error)}</div>` : ""}`;
+  } else if (d.snapshot_verified) {
     pill($("snap-pill"), "verified", "ok");
     $("snap").innerHTML = `<div class="big ok" style="font-size:20px">md5 matched</div>` + (s ? kv([["Size", bytes(s.size)], ["Finished", esc(s.updated) + " UTC"]]) : "");
   } else if (!s) { pill($("snap-pill"), "not started", "idle"); $("snap").innerHTML = `<div class="note">No snapshot state yet.</div>`; }
@@ -634,7 +645,7 @@ document.addEventListener("mousemove", ev => {
 
 let logUnit = "history";
 function tabs() {
-  $("tabs").innerHTML = ["history", "etl", "node", "clickhouse", "snapshot"].map(u => `<button class="${u === logUnit ? "on" : ""}" data-u="${u}">${u}</button>`).join("");
+  $("tabs").innerHTML = ["history", "etl", "node", "clickhouse", "snapshot", "snapshot-next"].map(u => `<button class="${u === logUnit ? "on" : ""}" data-u="${u}">${u}</button>`).join("");
   $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { logUnit = b.dataset.u; tabs(); loadLog(); });
 }
 async function loadLog() {

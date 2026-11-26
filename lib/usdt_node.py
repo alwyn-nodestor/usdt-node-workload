@@ -9,6 +9,8 @@ node's APIs are unreachable from outside; peer port 18888 is forwarded from 47.2
   blockline-usdt render-config   node/config.conf only (CONFIG_EDITS), without reinstalling anything
   blockline-usdt snapshot    stream the FullNode snapshot (with internal transactions) into the node directory and
                              verify its md5; resumes a broken connection at the byte it stopped (HTTP Range)
+  blockline-usdt snapshot-next   the newer snapshot (SNAPSHOT_NEXT) into node/next/, while the node keeps running
+  blockline-usdt swap-snapshot   with the node stopped: node/next/ becomes the live database, the old one is kept aside
   blockline-usdt status      snapshot progress, node head/solidified block, peers, disk
 """
 import argparse
@@ -31,6 +33,7 @@ from pathlib import Path
 
 ROOT = Path(os.environ.get("BLOCKLINE_USDT_ROOT", "/srv/blockline-usdt"))
 NODE = ROOT / "node"
+NEXT = NODE / "next"  # a newer snapshot being streamed beside the live database (snapshot-next, swap-snapshot)
 STATE = ROOT / "state"
 UA = {"User-Agent": "blockline-usdt/1"}
 
@@ -53,6 +56,10 @@ SNAPSHOT = {  # official TRON mirror; FullNode snapshot WITH internal transactio
     "base": os.environ.get("BLOCKLINE_USDT_SNAPSHOT_BASE", "http://35.247.128.170/backup20261106"),
     "file": "FullNode_output-directory.tgz",
 }
+# A newer snapshot, streamed next to the live database while the node keeps running, then swapped in (2026-11-26:
+# the node could not catch up from the 2026-11-06 snapshot over peers). Same mirror, same archive layout.
+SNAPSHOT_NEXT = {"base": os.environ.get("BLOCKLINE_USDT_SNAPSHOT_NEXT_BASE", "http://35.247.128.170/backup20261124"),
+                 "file": SNAPSHOT["file"]}
 
 # Ports (PLAN.md 2.4): 8090 on this host is blockline-btc's hot service, so HTTP 18090 / solidity 18091; gRPC 505x1.
 # java-tron binds them to every interface; the AceCloud security group has no inbound rule for any of them.
@@ -140,6 +147,7 @@ CHUNK = 4 * 1024 * 1024
 SNAPSHOT_WORKERS = int(os.environ.get("BLOCKLINE_USDT_SNAPSHOT_WORKERS", 8))  # parallel connections to the mirror
 SNAPSHOT_PIECE = 64 * 1024 * 1024  # bytes per range request; up to WORKERS * 3 pieces are held in memory
 _state_lock = threading.Lock()
+_state_file = ["snapshot.json"]  # snapshot-next writes snapshot-next.json instead
 
 
 def log(msg):
@@ -331,7 +339,7 @@ def write_state(**fields):
 
 def _write_state(**fields):
     STATE.mkdir(parents=True, exist_ok=True)
-    path = STATE / "snapshot.json"
+    path = STATE / _state_file[0]
     data = json.loads(path.read_text()) if path.exists() else {}
     data.update(fields, updated=time.strftime("%F %T"))
     tmp = path.with_suffix(".tmp")
@@ -372,13 +380,43 @@ def fetch_range(url, start, end):
 
 
 def cmd_snapshot(_):
-    url = f"{SNAPSHOT['base']}/{SNAPSHOT['file']}"
-    verified, partial = NODE / ".snapshot-verified", NODE / ".snapshot-partial"
-    target = NODE / "output-directory"
+    stream_snapshot(SNAPSHOT, NODE)
+
+
+def cmd_snapshot_next(_):
+    """The newer snapshot into node/next/, beside the live database; `swap-snapshot` moves it in."""
+    _state_file[0] = "snapshot-next.json"
+    stream_snapshot(SNAPSHOT_NEXT, NEXT)
+
+
+def cmd_swap_snapshot(_):
+    """With the node stopped: node/output-directory -> node/output-directory.<old date>, node/next/... -> live."""
+    live, new = NODE / "output-directory", NEXT / "output-directory"
+    if not (NEXT / ".snapshot-verified").exists() or not (new / "database").is_dir():
+        sys.exit(f"no verified snapshot in {NEXT}: run snapshot-next first")
+    if api("/wallet/getnowblock").get("block_header"):
+        sys.exit("the node is still answering on its API: stop blockline-usdt-node first")
+    marker = NODE / ".snapshot-verified"
+    was = json.loads(marker.read_text())["url"] if marker.exists() else SNAPSHOT["base"]
+    old = NODE / f"output-directory.{was.split('/backup', 1)[-1].split('/')[0]}"
+    if old.exists():
+        sys.exit(f"{old} already exists; move it away first")
+    now = json.loads((NEXT / ".snapshot-verified").read_text())["url"]
+    live.rename(old)
+    new.rename(live)
+    (NEXT / ".snapshot-verified").replace(marker)
+    log(f"swapped: {live} is now {now}; the previous database is {old} (delete it once the node runs on the new one)")
+
+
+def stream_snapshot(snapshot, dest):
+    url = f"{snapshot['base']}/{snapshot['file']}"
+    NODE.mkdir(parents=True, exist_ok=True)
+    dest.mkdir(parents=True, exist_ok=True)
+    verified, partial = dest / ".snapshot-verified", dest / ".snapshot-partial"
+    target = dest / "output-directory"
     if verified.exists():
         log(f"snapshot already verified ({verified}); nothing to do")
         return
-    NODE.mkdir(parents=True, exist_ok=True)
     if target.exists():
         if not partial.exists():
             sys.exit(f"{target} exists but was not written by this command; move it away first")
@@ -388,7 +426,7 @@ def cmd_snapshot(_):
     expected_md5 = urllib.request.urlopen(urllib.request.Request(url + ".md5sum", headers=UA), timeout=60).read().split()[0].decode()
     head = urllib.request.urlopen(urllib.request.Request(url, method="HEAD", headers=UA), timeout=60)
     size = int(head.headers["Content-Length"])
-    free = shutil.disk_usage(NODE).free
+    free = shutil.disk_usage(dest).free
     log(f"{url}: {size / 1e12:.3f} TB, md5 {expected_md5}; free disk {free / 1e12:.3f} TB")
     if free < size * 1.05 + DISK_RESERVE:
         sys.exit("not enough free disk for the extracted snapshot plus the reserve")
@@ -396,7 +434,7 @@ def cmd_snapshot(_):
     partial.write_text(time.strftime("%F %T"))
     write_state(status="streaming", url=url, size=size, md5_expected=expected_md5, started=time.strftime("%F %T"),
                 bytes=0, error=None)
-    tar = subprocess.Popen(["tar", "-xzf", "-", "-C", str(NODE)], stdin=subprocess.PIPE)
+    tar = subprocess.Popen(["tar", "-xzf", "-", "-C", str(dest)], stdin=subprocess.PIPE)
     md5 = hashlib.md5()
     offset, last_report, window_start, window_bytes = 0, 0.0, time.time(), 0
 
@@ -432,7 +470,7 @@ def cmd_snapshot(_):
         now = time.time()
         if now - last_report >= 30:
             rate = window_bytes / max(now - window_start, 1)
-            free = shutil.disk_usage(NODE).free
+            free = shutil.disk_usage(dest).free
             write_state(bytes=offset, percent=round(100 * offset / size, 2), rate_mb_s=round(rate / 1e6, 1),
                         eta_hours=round((size - offset) / max(rate, 1) / 3600, 1), free_disk_tb=round(free / 1e12, 3))
             if now - window_start > 600:
@@ -458,7 +496,7 @@ def cmd_snapshot(_):
     verified.write_text(json.dumps({"url": url, "md5": got, "bytes": offset, "verified": time.strftime("%F %T")}))
     partial.unlink()
     write_state(status="verified", bytes=offset, percent=100, md5_got=got)
-    log(f"snapshot verified (md5 {got}); the node unit may start")
+    log(f"snapshot verified (md5 {got}) in {target}")
 
 
 # --- Status -----------------------------------------------------------------------------------------------------------
@@ -497,6 +535,8 @@ def main():
     sub.add_parser("render-config").set_defaults(fn=lambda _: render_config())
     sub.add_parser("install-clickhouse").set_defaults(fn=install_clickhouse)
     sub.add_parser("snapshot").set_defaults(fn=cmd_snapshot)
+    sub.add_parser("snapshot-next").set_defaults(fn=cmd_snapshot_next)
+    sub.add_parser("swap-snapshot").set_defaults(fn=cmd_swap_snapshot)
     sub.add_parser("status").set_defaults(fn=cmd_status)
     args = p.parse_args()
     args.fn(args)

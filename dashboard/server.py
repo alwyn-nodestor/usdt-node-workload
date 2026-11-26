@@ -7,6 +7,7 @@
 Sources, all local; nothing here writes or calls out:
   - systemd: the blockline-usdt units (state, memory, restarts)
   - /srv/blockline-usdt/state/snapshot.json, written by `blockline-usdt snapshot`
+  - /srv/blockline-usdt/state/snapshot-next.json, written by `blockline-usdt snapshot-next`
   - the node's HTTP APIs on 127.0.0.1:18090 (head) and 18091 (solidified)
   - /srv/blockline-usdt/state/etl.json, written by the ETL once it exists (contract in docs/DASHBOARD.md)
   - /srv/blockline-shared/bandwidth.json, the host traffic ledger
@@ -37,10 +38,10 @@ NODE = ROOT / "node"
 LEDGER = Path("/srv/blockline-shared/bandwidth.json")
 PAGE = Path(__file__).with_name("index.html")
 HTTP_PORT, SOLIDITY_PORT = 18090, 18091
-UNITS = ["blockline-usdt-snapshot", "blockline-usdt-node", "blockline-usdt-clickhouse", "blockline-usdt-etl",
+UNITS = ["blockline-usdt-snapshot", "blockline-usdt-snapshot-next", "blockline-usdt-node", "blockline-usdt-clickhouse", "blockline-usdt-etl",
          "blockline-usdt-history",
          "blockline-usdt-dashboard"]
-LOGS = {"snapshot": "blockline-usdt-snapshot", "node": "blockline-usdt-node", "etl": "blockline-usdt-etl",
+LOGS = {"snapshot": "blockline-usdt-snapshot", "snapshot-next": "blockline-usdt-snapshot-next", "node": "blockline-usdt-node", "etl": "blockline-usdt-etl",
         "history": "blockline-usdt-history", "clickhouse": "blockline-usdt-clickhouse"}
 LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1", "[::1]", ""})
 SAMPLE_EVERY, SAMPLES = 60, 24 * 60  # one point a minute, a day of history (in memory; restarts start empty)
@@ -327,6 +328,9 @@ class Collector:
             "units": {name: unit(name) for name in UNITS},
             "snapshot": read_json(STATE / "snapshot.json"),
             "snapshot_verified": (NODE / ".snapshot-verified").exists(),
+            # a newer snapshot streamed beside the live database (`blockline-usdt snapshot-next`)
+            "snapshot_next": read_json(STATE / "snapshot-next.json"),
+            "snapshot_next_waiting": (NODE / "next" / ".snapshot-verified").exists(),
             "node": node_view(),
             "etl": read_json(STATE / "etl.json"),
             "disk": {"total": usage.total, "used": usage.used, "free": usage.free},

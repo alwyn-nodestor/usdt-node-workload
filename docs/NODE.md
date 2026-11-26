@@ -50,6 +50,26 @@ The stream resumes a dropped connection at the byte it stopped (HTTP Range, one 
 that parallel or segmented downloads get 404). It stops if free disk would fall below 200 GB. The node unit will not
 start until `.snapshot-verified` exists (md5 matched and `output-directory/database` present).
 
+## Moving to a newer snapshot
+
+The node started from the 2026-11-06 snapshot on 2026-11-22 and could not catch up over peers: the public nodes it
+found were full (`TOO_MANY_PEERS`) and it held 0-1 peers at 0.03-0.14 blocks/s, under the chain's 0.33. So a newer
+snapshot (`SNAPSHOT_NEXT` in `lib/usdt_node.py`, `backup20261124`, 3.98 TB, md5 `3a6dc8db478e8b727abbddb48efd733c`) is
+streamed beside the live database and swapped in:
+
+```
+sudo systemctl start --no-block blockline-usdt-snapshot-next   # node/next/, ~37 h; the node keeps running
+cat /srv/blockline-usdt/state/snapshot-next.json                 # or the status page's snapshot panel
+# once its status is "verified":
+sudo systemctl stop blockline-usdt-history blockline-usdt-etl blockline-usdt-node
+sudo -u usdt /home/usdt/blockline-usdt/bin/blockline-usdt swap-snapshot
+sudo systemctl start blockline-usdt-node blockline-usdt-etl blockline-usdt-history
+```
+
+`swap-snapshot` refuses while the node API answers or before the md5 has matched. It renames, so it takes seconds:
+the old database stays as `node/output-directory.20261106` until it is deleted by hand, once the node runs on the
+new one. The ETL cursors are block numbers, so the live run and the history carry on from where they were.
+
 ## First checks once the node runs (Phase 0)
 
 1. The earliest block whose `gettransactioninfobyblocknum` carries internal transactions (the mirror does not say).

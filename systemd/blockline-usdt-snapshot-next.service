@@ -1,0 +1,15 @@
+[Unit]
+Description=blockline-usdt: stream a newer TRON FullNode snapshot into node/next/ beside the live database, and verify it
+Wants=network-online.target
+After=network-online.target
+# The node keeps running meanwhile. Nothing starts or stops when this finishes: the swap (stop node, swap-snapshot,
+# start node) is done by an operator once the md5 has matched. See docs/NODE.md "Moving to a newer snapshot".
+
+[Service]
+Type=oneshot
+User=usdt
+Group=usdt
+ExecStart=/home/usdt/blockline-usdt/bin/blockline-usdt snapshot-next
+TimeoutStartSec=infinity
+Nice=10
+IOSchedulingClass=idle

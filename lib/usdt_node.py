@@ -2,8 +2,8 @@
 
 Runs as the unprivileged `usdt` user, standard library only. Every download is pinned by sha256 (and the java-tron jars
 also by TRON's release GPG key when a keyserver is reachable). Nothing here needs root; the systemd units come from
-bootstrap/usdt-bootstrap.sh. No host firewall: the provider's external firewall forwards only SSH (7722) and 18888, so the
-node's APIs are unreachable from outside; peer port 18888 is forwarded from 47.29.26.7 (docs/NODE.md).
+bootstrap/usdt-bootstrap.sh. The provider's external firewall forwards peer port 18888 from PUBLIC_IP and keeps the
+node's APIs unreachable from outside (docs/NODE.md).
 
   blockline-usdt install     JDK 8, FullNode.jar, Toolkit.jar, node/config.conf
   blockline-usdt render-config   node/config.conf only (CONFIG_EDITS), without reinstalling anything

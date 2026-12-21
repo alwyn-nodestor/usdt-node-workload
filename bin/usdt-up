@@ -89,8 +89,8 @@ as_usdt "$here/bin/blockline-usdt" install
 # ---------------------------------------------------------------------------------------------------------------------
 step "4/10 ClickHouse"
 active clickhouse || ctl start clickhouse
-for _ in $(seq 60); do curl -sf -m 3 "http://$CH/?query=SELECT%201" >/dev/null && break; sleep 5; done
-curl -sf -m 3 "http://$CH/?query=SELECT%201" >/dev/null || die "ClickHouse does not answer on $CH (journalctl -u blockline-usdt-clickhouse)"
+for _ in $(seq 60); do curl -sf -m 3 "http://$CH/ping" >/dev/null && break; sleep 5; done
+curl -sf -m 3 "http://$CH/ping" >/dev/null || die "ClickHouse does not answer on $CH (journalctl -u blockline-usdt-clickhouse)"
 log "ClickHouse answers on $CH"
 
 # ---------------------------------------------------------------------------------------------------------------------

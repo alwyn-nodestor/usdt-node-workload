@@ -99,7 +99,7 @@ else
 fi
 
 echo; echo "${B}ClickHouse and ETL${N}"
-if curl -sf -m 3 "http://$CH/?query=SELECT%201" >/dev/null; then row clickhouse 0 "answers on $CH"
+if curl -sf -m 3 "http://$CH/ping" >/dev/null; then row clickhouse 0 "answers on $CH"
 else row clickhouse 2 "not answering on $CH"; fi
 if [ -r "$STATE/etl.json" ]; then
   upd=$(jq -r '.updated // empty' "$STATE/etl.json")
